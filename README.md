@@ -1,8 +1,8 @@
 # CXSecurity Crawler
 
-[![Go Tests](https://github.com/scagogogo/cxsecurity-crawler/actions/workflows/go-test.yml/badge.svg)](https://github.com/scagogogo/cxsecurity-crawler/actions/workflows/go-test.yml)
-[![codecov](https://codecov.io/gh/scagogogo/cxsecurity-crawler/branch/main/graph/badge.svg)](https://codecov.io/gh/scagogogo/cxsecurity-crawler)
-[![Example Tests](https://github.com/scagogogo/cxsecurity-crawler/actions/workflows/test-examples.yml/badge.svg)](https://github.com/scagogogo/cxsecurity-crawler/actions/workflows/test-examples.yml)
+[![Go Tests](https://github.com/scagogogo/cxsecurity-skills/actions/workflows/go-test.yml/badge.svg)](https://github.com/scagogogo/cxsecurity-skills/actions/workflows/go-test.yml)
+[![codecov](https://codecov.io/gh/scagogogo/cxsecurity-skills/branch/main/graph/badge.svg)](https://codecov.io/gh/scagogogo/cxsecurity-skills)
+[![Example Tests](https://github.com/scagogogo/cxsecurity-skills/actions/workflows/test-examples.yml/badge.svg)](https://github.com/scagogogo/cxsecurity-skills/actions/workflows/test-examples.yml)
 
 一个用于爬取 CXSecurity 网站漏洞数据的工具。可以作为命令行工具使用，也可以作为Go库集成到其他项目中，还提供HTTP API服务。
 
@@ -86,8 +86,8 @@ mindmap
 
 ```bash
 # 克隆仓库
-git clone https://github.com/scagogogo/cxsecurity-crawler.git
-cd cxsecurity-crawler
+git clone https://github.com/scagogogo/cxsecurity-skills.git
+cd cxsecurity-skills
 
 # 编译
 go build -o cxsecurity
@@ -99,7 +99,7 @@ go test ./...
 ### 使用go get安装
 
 ```bash
-go get github.com/scagogogo/cxsecurity-crawler
+go get github.com/scagogogo/cxsecurity-skills
 ```
 
 ## 命令行使用
@@ -197,7 +197,7 @@ go get github.com/scagogogo/cxsecurity-crawler
 创建和配置HTTP客户端：
 
 ```go
-import "github.com/scagogogo/cxsecurity-crawler/pkg/crawler"
+import "github.com/scagogogo/cxsecurity-skills/pkg/crawler"
 
 // 默认配置
 client := crawler.NewClient()
@@ -216,8 +216,8 @@ client := crawler.NewClient(
 
 ```go
 import (
-    "github.com/scagogogo/cxsecurity-crawler/pkg/crawler"
-    "github.com/scagogogo/cxsecurity-crawler/pkg/model"
+    "github.com/scagogogo/cxsecurity-skills/pkg/crawler"
+    "github.com/scagogogo/cxsecurity-skills/pkg/model"
 )
 
 // 创建解析器和客户端

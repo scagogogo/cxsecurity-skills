@@ -3,7 +3,7 @@
 /cve_crawler
 /cve_test
 /cxsecurity
-/cxsecurity-crawler
+/cxsecurity-skills
 *.exe
 *.exe~
 *.dll

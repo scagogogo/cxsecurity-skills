@@ -380,7 +380,7 @@ func TestCrawlExploit(t *testing.T) {
 	}
 
 	// 测试空ID (应该爬取列表)
-	err = crawler.CrawlExploit("", outputPath, "")
+	_, err = crawler.CrawlExploit("", outputPath, "")
 	if err != nil {
 		t.Fatalf("CrawlExploit()返回错误: %v", err)
 	}
@@ -395,7 +395,7 @@ func TestCrawlExploit(t *testing.T) {
 	}
 
 	// 测试带ID (应该爬取详情)
-	err = crawler.CrawlExploit("12345", outputPath, "")
+	_, err = crawler.CrawlExploit("12345", outputPath, "")
 	if err != nil {
 		t.Fatalf("CrawlExploit()带ID返回错误: %v", err)
 	}

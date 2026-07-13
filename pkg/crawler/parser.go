@@ -1,7 +1,7 @@
 package crawler
 
 import (
-	"github.com/scagogogo/cxsecurity-crawler/pkg/model"
+	"github.com/scagogogo/cxsecurity-skills/pkg/model"
 )
 
 // HTMLParser 定义HTML解析器接口，用于解析不同类型的页面内容。

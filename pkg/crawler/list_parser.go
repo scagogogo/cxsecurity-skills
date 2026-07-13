@@ -9,7 +9,7 @@ import (
 
 	"github.com/PuerkitoBio/goquery"
 
-	"github.com/scagogogo/cxsecurity-crawler/pkg/model"
+	"github.com/scagogogo/cxsecurity-skills/pkg/model"
 )
 
 // ParseListPage 解析漏洞列表页面和搜索结果页面

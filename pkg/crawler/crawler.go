@@ -9,7 +9,7 @@ import (
 
 	"github.com/PuerkitoBio/goquery"
 
-	"github.com/scagogogo/cxsecurity-crawler/pkg/model"
+	"github.com/scagogogo/cxsecurity-skills/pkg/model"
 )
 
 // Crawler 是爬虫主类，用于协调整个爬取过程

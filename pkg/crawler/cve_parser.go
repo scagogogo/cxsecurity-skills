@@ -9,7 +9,7 @@ import (
 
 	"github.com/PuerkitoBio/goquery"
 
-	"github.com/scagogogo/cxsecurity-crawler/pkg/model"
+	"github.com/scagogogo/cxsecurity-skills/pkg/model"
 )
 
 // ParseCveDetailPage 解析CVE详情页面的HTML内容，提取CVE漏洞的详细信息。

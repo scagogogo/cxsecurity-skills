@@ -1,4 +1,4 @@
-module github.com/scagogogo/cxsecurity-crawler
+module github.com/scagogogo/cxsecurity-skills
 
 go 1.24.2
 

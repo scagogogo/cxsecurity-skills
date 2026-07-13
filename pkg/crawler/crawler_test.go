@@ -9,7 +9,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/scagogogo/cxsecurity-crawler/pkg/model"
+	"github.com/scagogogo/cxsecurity-skills/pkg/model"
 )
 
 // 创建一个模拟的client，用于单元测试

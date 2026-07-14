@@ -55,6 +55,16 @@ func (m *mockParser) ParseRssFeed(xmlContent string) (*model.RssFeed, error) {
 	return &model.RssFeed{}, nil
 }
 
+// ParseCveMapPage 桩实现，满足扩展后的 HTMLParser 接口
+func (m *mockParser) ParseCveMapPage(htmlContent string) (*model.CveMapList, error) {
+	return &model.CveMapList{}, nil
+}
+
+// ParseCweDictPage 桩实现，满足扩展后的 HTMLParser 接口
+func (m *mockParser) ParseCweDictPage(htmlContent string) (*model.CweDict, error) {
+	return &model.CweDict{}, nil
+}
+
 func TestNewCrawler(t *testing.T) {
 	crawler := NewCrawler()
 	if crawler == nil {

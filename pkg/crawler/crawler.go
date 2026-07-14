@@ -277,6 +277,98 @@ func (c *Crawler) saveRssResult(result *model.RssFeed, outputPath string) error 
 	return os.WriteFile(outputPath, data, 0644)
 }
 
+// CrawlCveMap 爬取 CVEMAP 全站 CVE 列表
+// 例如 CrawlCveMap(1, "") 爬取 https://cxsecurity.com/cvemap/1/（每页25条，共3000项）
+//
+// 参数:
+//   - page: 页码（从 1 开始），每页 25 个 CVE
+//   - outputPath: 结果保存路径，为空则不保存
+//
+// 返回值:
+//   - *model.CveMapList: 当页 CVE 列表与分页信息
+//   - error: 爬取或解析错误
+func (c *Crawler) CrawlCveMap(page int, outputPath string) (*model.CveMapList, error) {
+	if page < 1 {
+		page = 1
+	}
+	path := fmt.Sprintf("/cvemap/%d/", page)
+	htmlContent, err := c.client.GetPage(path)
+	if err != nil {
+		return nil, fmt.Errorf("获取 CVEMAP 页面内容失败: %w", err)
+	}
+	result, err := c.parser.ParseCveMapPage(htmlContent)
+	if err != nil {
+		return nil, fmt.Errorf("解析 CVEMAP 页面内容失败: %w", err)
+	}
+	// 若页面未返回 currentPage，用输入页码补全
+	if result.CurrentPage < 1 {
+		result.CurrentPage = page
+	}
+	if outputPath != "" {
+		if err := c.saveCveMapResult(result, outputPath); err != nil {
+			return nil, fmt.Errorf("保存 CVEMAP 结果失败: %w", err)
+		}
+	}
+	return result, nil
+}
+
+// CrawlCweDict 爬取 CWE 字典
+// 例如 CrawlCweDict("") 爬取 https://cxsecurity.com/allcwe/（约60个CWE条目）
+//
+// 参数:
+//   - outputPath: 结果保存路径，为空则不保存
+//
+// 返回值:
+//   - *model.CweDict: CWE 条目列表
+//   - error: 爬取或解析错误
+func (c *Crawler) CrawlCweDict(outputPath string) (*model.CweDict, error) {
+	path := "/allcwe/"
+	htmlContent, err := c.client.GetPage(path)
+	if err != nil {
+		return nil, fmt.Errorf("获取 CWE 字典页面内容失败: %w", err)
+	}
+	result, err := c.parser.ParseCweDictPage(htmlContent)
+	if err != nil {
+		return nil, fmt.Errorf("解析 CWE 字典页面内容失败: %w", err)
+	}
+	if outputPath != "" {
+		if err := c.saveCweDictResult(result, outputPath); err != nil {
+			return nil, fmt.Errorf("保存 CWE 字典结果失败: %w", err)
+		}
+	}
+	return result, nil
+}
+
+// saveCveMapResult 将 CVEMAP 结果保存到 JSON 文件
+func (c *Crawler) saveCveMapResult(result *model.CveMapList, outputPath string) error {
+	dir := filepath.Dir(outputPath)
+	if dir != "" && dir != "." {
+		if err := os.MkdirAll(dir, 0755); err != nil {
+			return err
+		}
+	}
+	data, err := json.MarshalIndent(result, "", "  ")
+	if err != nil {
+		return err
+	}
+	return os.WriteFile(outputPath, data, 0644)
+}
+
+// saveCweDictResult 将 CWE 字典结果保存到 JSON 文件
+func (c *Crawler) saveCweDictResult(result *model.CweDict, outputPath string) error {
+	dir := filepath.Dir(outputPath)
+	if dir != "" && dir != "." {
+		if err := os.MkdirAll(dir, 0755); err != nil {
+			return err
+		}
+	}
+	data, err := json.MarshalIndent(result, "", "  ")
+	if err != nil {
+		return err
+	}
+	return os.WriteFile(outputPath, data, 0644)
+}
+
 // CrawlVulnerabilityDetail 爬取漏洞详情页面并保存结果
 // 用于获取单个漏洞的详细信息
 // 参数:

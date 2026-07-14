@@ -41,6 +41,16 @@ type HTMLParser interface {
 	// 参数 xmlContent 是 RSS XML 字符串。
 	// 返回解析后的订阅源对象，如果解析失败则返回错误。
 	ParseRssFeed(xmlContent string) (*model.RssFeed, error)
+
+	// ParseCveMapPage 解析 CVEMAP 全站 CVE 列表页面（/cvemap/N/）
+	// 参数 htmlContent 是页面 HTML 内容。
+	// 返回当页 CVE 列表与分页信息，解析失败则返回错误。
+	ParseCveMapPage(htmlContent string) (*model.CveMapList, error)
+
+	// ParseCweDictPage 解析 CWE 字典页面（/allcwe）
+	// 参数 htmlContent 是页面 HTML 内容。
+	// 返回 CWE 条目列表，解析失败则返回错误。
+	ParseCweDictPage(htmlContent string) (*model.CweDict, error)
 }
 
 // Parser 是HTMLParser接口的默认实现，提供了对CXSecurity网站各类页面的解析功能。

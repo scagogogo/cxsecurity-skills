@@ -178,6 +178,105 @@ func (c *Crawler) CrawlCweList(cweID string, outputPath string) (*model.Vulnerab
 	return result, nil
 }
 
+// CrawlRanking 爬取 TOP1000 研究员排行榜
+// 例如 CrawlRanking(1, "") 爬取 https://cxsecurity.com/best/1/
+//
+// 参数:
+//   - page: 页码（从 1 开始），每页约 100 名研究员
+//   - outputPath: 结果保存路径，为空则不保存
+//
+// 返回值:
+//   - *model.Ranking: 排行榜对象
+//   - error: 爬取或解析错误
+func (c *Crawler) CrawlRanking(page int, outputPath string) (*model.Ranking, error) {
+	if page < 1 {
+		page = 1
+	}
+	path := fmt.Sprintf("/best/%d/", page)
+	htmlContent, err := c.client.GetPage(path)
+	if err != nil {
+		return nil, fmt.Errorf("获取排行榜页面内容失败: %w", err)
+	}
+	result, err := c.parser.ParseRankingPage(htmlContent)
+	if err != nil {
+		return nil, fmt.Errorf("解析排行榜页面内容失败: %w", err)
+	}
+	if outputPath != "" {
+		if err := c.saveRankingResult(result, outputPath); err != nil {
+			return nil, fmt.Errorf("保存排行榜结果失败: %w", err)
+		}
+	}
+	return result, nil
+}
+
+// saveRankingResult 将排行榜保存到 JSON 文件
+func (c *Crawler) saveRankingResult(result *model.Ranking, outputPath string) error {
+	dir := filepath.Dir(outputPath)
+	if dir != "" && dir != "." {
+		if err := os.MkdirAll(dir, 0755); err != nil {
+			return err
+		}
+	}
+	data, err := json.MarshalIndent(result, "", "  ")
+	if err != nil {
+		return err
+	}
+	return os.WriteFile(outputPath, data, 0644)
+}
+
+// RssCategory 表示 cxsecurity.com 的 RSS 订阅源分类
+type RssCategory string
+
+const (
+	RssAll             RssCategory = "/wlb/rss/all/"             // 全部
+	RssExploit         RssCategory = "/wlb/rss/exploit/"         // 仅 Exploits
+	RssDorks           RssCategory = "/wlb/rss/dorks/"          // 仅 Dorks
+	RssVulnerabilities RssCategory = "/wlb/rss/vulnerabilities/" // 漏洞
+)
+
+// CrawlRss 爬取 RSS 订阅源
+// 例如 CrawlRss(RssAll, "") 爬取 https://cxsecurity.com/wlb/rss/all/
+//
+// 参数:
+//   - category: RSS 分类，取 RssXxx 常量
+//   - outputPath: 结果保存路径，为空则不保存
+//
+// 返回值:
+//   - *model.RssFeed: RSS 订阅源对象
+//   - error: 爬取或解析错误
+func (c *Crawler) CrawlRss(category RssCategory, outputPath string) (*model.RssFeed, error) {
+	path := string(category)
+	xmlContent, err := c.client.GetPage(path)
+	if err != nil {
+		return nil, fmt.Errorf("获取 RSS 页面内容失败: %w", err)
+	}
+	result, err := c.parser.ParseRssFeed(xmlContent)
+	if err != nil {
+		return nil, fmt.Errorf("解析 RSS 内容失败: %w", err)
+	}
+	if outputPath != "" {
+		if err := c.saveRssResult(result, outputPath); err != nil {
+			return nil, fmt.Errorf("保存 RSS 结果失败: %w", err)
+		}
+	}
+	return result, nil
+}
+
+// saveRssResult 将 RSS 结果保存到 JSON 文件
+func (c *Crawler) saveRssResult(result *model.RssFeed, outputPath string) error {
+	dir := filepath.Dir(outputPath)
+	if dir != "" && dir != "." {
+		if err := os.MkdirAll(dir, 0755); err != nil {
+			return err
+		}
+	}
+	data, err := json.MarshalIndent(result, "", "  ")
+	if err != nil {
+		return err
+	}
+	return os.WriteFile(outputPath, data, 0644)
+}
+
 // CrawlVulnerabilityDetail 爬取漏洞详情页面并保存结果
 // 用于获取单个漏洞的详细信息
 // 参数:

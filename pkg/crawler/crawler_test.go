@@ -45,6 +45,16 @@ func (m *mockParser) ParseVulnerabilityDetailPage(htmlContent string) (*model.Vu
 	return m.parseVulnerabilityDetailPageFunc(htmlContent)
 }
 
+// ParseRankingPage 桩实现，满足扩展后的 HTMLParser 接口
+func (m *mockParser) ParseRankingPage(htmlContent string) (*model.Ranking, error) {
+	return &model.Ranking{}, nil
+}
+
+// ParseRssFeed 桩实现，满足扩展后的 HTMLParser 接口
+func (m *mockParser) ParseRssFeed(xmlContent string) (*model.RssFeed, error) {
+	return &model.RssFeed{}, nil
+}
+
 func TestNewCrawler(t *testing.T) {
 	crawler := NewCrawler()
 	if crawler == nil {

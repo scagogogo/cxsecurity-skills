@@ -31,6 +31,16 @@ type HTMLParser interface {
 	// 参数 htmlContent 是页面的HTML内容字符串。
 	// 返回解析后的CVE详情对象，如果解析失败则返回错误。
 	ParseCveDetailPage(htmlContent string) (*model.CveDetail, error)
+
+	// ParseRankingPage 解析 TOP1000 研究员排行榜页面（/best/N/）
+	// 参数 htmlContent 是页面 HTML 内容。
+	// 返回解析后的排行榜对象，如果解析失败则返回错误。
+	ParseRankingPage(htmlContent string) (*model.Ranking, error)
+
+	// ParseRssFeed 解析 cxsecurity.com 的 RSS XML 订阅源
+	// 参数 xmlContent 是 RSS XML 字符串。
+	// 返回解析后的订阅源对象，如果解析失败则返回错误。
+	ParseRssFeed(xmlContent string) (*model.RssFeed, error)
 }
 
 // Parser 是HTMLParser接口的默认实现，提供了对CXSecurity网站各类页面的解析功能。

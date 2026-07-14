@@ -695,6 +695,10 @@ var apiCmd = &cobra.Command{
 		r.HandleFunc("/api/cve/{id}", corsMiddleware(authMiddleware(handleCveDetail(c)))).Methods("GET", "OPTIONS")
 		r.HandleFunc("/api/author/{id}", corsMiddleware(authMiddleware(handleAuthorProfile(c)))).Methods("GET", "OPTIONS")
 		r.HandleFunc("/api/search", corsMiddleware(authMiddleware(handleSearch(c)))).Methods("GET", "OPTIONS")
+		r.HandleFunc("/api/category", corsMiddleware(authMiddleware(handleCategory(c)))).Methods("GET", "OPTIONS")
+		r.HandleFunc("/api/cwe", corsMiddleware(authMiddleware(handleCweList(c)))).Methods("GET", "OPTIONS")
+		r.HandleFunc("/api/ranking", corsMiddleware(authMiddleware(handleRanking(c)))).Methods("GET", "OPTIONS")
+		r.HandleFunc("/api/rss", corsMiddleware(authMiddleware(handleRss(c)))).Methods("GET", "OPTIONS")
 
 		// 添加API文档路由
 		r.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) {
@@ -710,6 +714,10 @@ var apiCmd = &cobra.Command{
 			fmt.Fprintf(w, "    - page: 页码，默认1\n")
 			fmt.Fprintf(w, "    - per_page: 每页数量，默认10\n")
 			fmt.Fprintf(w, "    - sort_order: 排序方式，可选值：ASC/DESC，默认DESC\n")
+			fmt.Fprintf(w, "GET /api/category?type=bugs&page=1 - 按分类获取漏洞列表\n")
+			fmt.Fprintf(w, "GET /api/cwe?id=CWE-79 - 获取指定CWE下的漏洞列表\n")
+			fmt.Fprintf(w, "GET /api/ranking?page=1 - 获取研究员排行榜\n")
+			fmt.Fprintf(w, "GET /api/rss?type=all - 获取RSS订阅源\n")
 		})
 
 		// 启动服务器
@@ -729,4 +737,138 @@ func init() {
 	apiCmd.Flags().IntVarP(&apiPort, "port", "p", 8080, "API服务器监听端口")
 	apiCmd.Flags().StringVarP(&apiToken, "token", "t", "", "API认证Token（不指定则随机生成）")
 	apiCmd.Flags().BoolVarP(&enableCORS, "cors", "c", false, "启用CORS支持")
+}
+
+// handleCategory 处理 GET /api/category?type=bugs&page=1
+// 根据分类获取漏洞列表
+func handleCategory(c *crawler.Crawler) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		categoryType := r.URL.Query().Get("type")
+		if categoryType == "" {
+			categoryType = "wlb"
+		}
+		page, _ := strconv.Atoi(r.URL.Query().Get("page"))
+		var cat crawler.Category
+		switch categoryType {
+		case "wlb":
+			cat = crawler.CategoryFull
+		case "bugs":
+			cat = crawler.CategoryBugs
+		case "tricks":
+			cat = crawler.CategoryTricks
+		case "dorks":
+			cat = crawler.CategoryDorks
+		case "cvelist":
+			cat = crawler.CategoryCveList
+		case "cwelist":
+			cat = crawler.CategoryCweList
+		case "exploit":
+			cat = crawler.CategoryExploit
+		default:
+			json.NewEncoder(w).Encode(APIResponse{
+				Success: false,
+				Error:   "不支持的分类类型，可选: wlb/bugs/tricks/dorks/cvelist/cwelist/exploit",
+			})
+			return
+		}
+		list, err := c.CrawlCategory(cat, page, "")
+		if err != nil {
+			json.NewEncoder(w).Encode(APIResponse{
+				Success: false,
+				Error:   err.Error(),
+			})
+			return
+		}
+		json.NewEncoder(w).Encode(APIResponse{
+			Success: true,
+			Data:    list,
+		})
+	}
+}
+
+// handleCweList 处理 GET /api/cwe?id=CWE-79
+// 获取指定 CWE 下的漏洞列表
+func handleCweList(c *crawler.Crawler) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		cweIDParam := r.URL.Query().Get("id")
+		if cweIDParam == "" {
+			json.NewEncoder(w).Encode(APIResponse{
+				Success: false,
+				Error:   "必须指定 id 参数，例如 ?id=CWE-79",
+			})
+			return
+		}
+		list, err := c.CrawlCweList(cweIDParam, "")
+		if err != nil {
+			json.NewEncoder(w).Encode(APIResponse{
+				Success: false,
+				Error:   err.Error(),
+			})
+			return
+		}
+		json.NewEncoder(w).Encode(APIResponse{
+			Success: true,
+			Data:    list,
+		})
+	}
+}
+
+// handleRanking 处理 GET /api/ranking?page=1
+// 获取研究员 TOP1000 排行榜
+func handleRanking(c *crawler.Crawler) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		page, _ := strconv.Atoi(r.URL.Query().Get("page"))
+		ranking, err := c.CrawlRanking(page, "")
+		if err != nil {
+			json.NewEncoder(w).Encode(APIResponse{
+				Success: false,
+				Error:   err.Error(),
+			})
+			return
+		}
+		json.NewEncoder(w).Encode(APIResponse{
+			Success: true,
+			Data:    ranking,
+		})
+	}
+}
+
+// handleRss 处理 GET /api/rss?type=all
+// 获取 RSS 订阅源
+func handleRss(c *crawler.Crawler) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		rssType := r.URL.Query().Get("type")
+		if rssType == "" {
+			rssType = "all"
+		}
+		var cat crawler.RssCategory
+		switch rssType {
+		case "all":
+			cat = crawler.RssAll
+		case "exploit":
+			cat = crawler.RssExploit
+		case "dorks":
+			cat = crawler.RssDorks
+		case "vulnerabilities":
+			cat = crawler.RssVulnerabilities
+		default:
+			json.NewEncoder(w).Encode(APIResponse{
+				Success: false,
+				Error:   "不支持的 RSS 类型，可选: all/exploit/dorks/vulnerabilities",
+			})
+			return
+		}
+		feed, err := c.CrawlRss(cat, "")
+		if err != nil {
+			json.NewEncoder(w).Encode(APIResponse{
+				Success: false,
+				Error:   err.Error(),
+			})
+			return
+		}
+		json.NewEncoder(w).Encode(APIResponse{
+			Success: true,
+			Data:    feed,
+		})
+	}
 }

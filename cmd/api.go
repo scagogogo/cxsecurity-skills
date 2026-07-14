@@ -699,6 +699,8 @@ var apiCmd = &cobra.Command{
 		r.HandleFunc("/api/cwe", corsMiddleware(authMiddleware(handleCweList(c)))).Methods("GET", "OPTIONS")
 		r.HandleFunc("/api/ranking", corsMiddleware(authMiddleware(handleRanking(c)))).Methods("GET", "OPTIONS")
 		r.HandleFunc("/api/rss", corsMiddleware(authMiddleware(handleRss(c)))).Methods("GET", "OPTIONS")
+		r.HandleFunc("/api/cvemap", corsMiddleware(authMiddleware(handleCveMap(c)))).Methods("GET", "OPTIONS")
+		r.HandleFunc("/api/cwe-dict", corsMiddleware(authMiddleware(handleCweDict(c)))).Methods("GET", "OPTIONS")
 
 		// 添加API文档路由
 		r.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) {
@@ -718,6 +720,8 @@ var apiCmd = &cobra.Command{
 			fmt.Fprintf(w, "GET /api/cwe?id=CWE-79 - 获取指定CWE下的漏洞列表\n")
 			fmt.Fprintf(w, "GET /api/ranking?page=1 - 获取研究员排行榜\n")
 			fmt.Fprintf(w, "GET /api/rss?type=all - 获取RSS订阅源\n")
+			fmt.Fprintf(w, "GET /api/cvemap?page=1 - 获取CVEMAP全站CVE列表\n")
+			fmt.Fprintf(w, "GET /api/cwe-dict - 获取CWE字典\n")
 		})
 
 		// 启动服务器
@@ -869,6 +873,45 @@ func handleRss(c *crawler.Crawler) http.HandlerFunc {
 		json.NewEncoder(w).Encode(APIResponse{
 			Success: true,
 			Data:    feed,
+		})
+	}
+}
+
+// handleCveMap 处理 GET /api/cvemap?page=1
+// 获取 CVEMAP 全站 CVE 列表
+func handleCveMap(c *crawler.Crawler) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		page, _ := strconv.Atoi(r.URL.Query().Get("page"))
+		list, err := c.CrawlCveMap(page, "")
+		if err != nil {
+			json.NewEncoder(w).Encode(APIResponse{
+				Success: false,
+				Error:   err.Error(),
+			})
+			return
+		}
+		json.NewEncoder(w).Encode(APIResponse{
+			Success: true,
+			Data:    list,
+		})
+	}
+}
+
+// handleCweDict 处理 GET /api/cwe-dict
+// 获取 CWE 字典
+func handleCweDict(c *crawler.Crawler) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		dict, err := c.CrawlCweDict("")
+		if err != nil {
+			json.NewEncoder(w).Encode(APIResponse{
+				Success: false,
+				Error:   err.Error(),
+			})
+			return
+		}
+		json.NewEncoder(w).Encode(APIResponse{
+			Success: true,
+			Data:    dict,
 		})
 	}
 }

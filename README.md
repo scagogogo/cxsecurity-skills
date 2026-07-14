@@ -261,6 +261,37 @@ go get github.com/scagogogo/cxsecurity-skills
 - `-t, --type`: 分类，可选值：all/exploit/dorks/vulnerabilities，默认 all
 - `-o, --output`: 结果保存路径（JSON格式）
 
+### CVEMAP命令
+
+爬取 CVEMAP 全站 CVE 列表，每页25条，共约3000项，可作为遍历全站CVE的入口。
+
+```bash
+# 爬取 CVEMAP 第 1 页
+./cxcrawler cvemap --page 1
+
+# 爬取第 2 页并保存
+./cxcrawler cvemap --page 2 --output cvemap2.json
+```
+
+参数说明：
+- `-p, --page`: 页码（每页25条），默认 1
+- `-o, --output`: 结果保存路径（JSON格式）
+
+### CWE字典命令
+
+爬取 CWE 字典，约60个CWE条目含编号与标题描述。
+
+```bash
+# 爬取 CWE 字典
+./cxcrawler cwe-dict
+
+# 保存结果
+./cxcrawler cwe-dict --output cwe_dict.json
+```
+
+参数说明：
+- `-o, --output`: 结果保存路径（JSON格式）
+
 ## Golang API
 
 ### HTTP客户端
@@ -411,6 +442,32 @@ for _, item := range feed.Items {
 ```
 
 可选 RSS 分类常量：`RssAll`、`RssExploit`、`RssDorks`、`RssVulnerabilities`
+
+### CVEMAP API
+
+爬取 CVEMAP 全站 CVE 列表，可作为遍历全站 CVE 的入口。
+
+```go
+c := crawler.NewCrawler()
+// 爬取 CVEMAP 第 1 页（每页25条，共3000项）
+list, err := c.CrawlCveMap(1, "cvemap.json")
+fmt.Printf("总 %d 项 / %d 页，当页 %d 个\n", list.TotalItems, list.TotalPages, len(list.Items))
+for _, item := range list.Items {
+    fmt.Println(item.CveID) // 如 CVE-2024-50066
+}
+```
+
+### CWE 字典 API
+
+爬取 CWE 字典，含编号与标题描述。
+
+```go
+c := crawler.NewCrawler()
+dict, err := c.CrawlCweDict("cwe_dict.json")
+for _, e := range dict.Entries {
+    fmt.Printf("%s — %s\n", e.CweID, e.Title) // 如 CWE-79 — Cross-site Scripting
+}
+```
 
 ## HTTP API
 
@@ -671,6 +728,51 @@ GET /api/rss?type=all
 }
 ```
 
+#### 9. CVEMAP接口
+
+```http
+GET /api/cvemap?page=1
+```
+
+请求参数：
+- `page`: 页码（每页25条），默认 1
+
+响应示例：
+```json
+{
+  "success": true,
+  "data": {
+    "items": [
+      {"cve_id": "CVE-2024-50066", "url": "https://cxsecurity.com/cveshow/CVE-2024-50066/"}
+    ],
+    "current_page": 1,
+    "total_pages": 120,
+    "total_items": 3000,
+    "per_page": 25
+  }
+}
+```
+
+#### 10. CWE字典接口
+
+```http
+GET /api/cwe-dict
+```
+
+无请求参数。
+
+响应示例：
+```json
+{
+  "success": true,
+  "data": {
+    "entries": [
+      {"cwe_id": "CWE-89", "title": "Improper Neutralization of Special Elements (SQL Injection)"}
+    ]
+  }
+}
+```
+
 ## 示例代码
 
 完整的示例代码请查看 [examples](examples) 目录：
@@ -685,6 +787,8 @@ GET /api/rss?type=all
 - [CWE列表示例](examples/08-cwe-list)
 - [RSS订阅示例](examples/09-rss-feed)
 - [研究员排行示例](examples/10-ranking)
+- [CVEMAP示例](examples/11-cvemap)
+- [CWE字典示例](examples/12-cwe-dictionary)
 
 ## 开发贡献
 

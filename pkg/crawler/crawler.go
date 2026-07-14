@@ -108,6 +108,43 @@ func (c *Crawler) CrawlPage(path string, outputPath string) (*model.Vulnerabilit
 	return result, nil
 }
 
+// Category 表示 cxsecurity.com 的漏洞分类
+type Category string
+
+const (
+	CategoryFull    Category = "/wlb/"     // 全部漏洞列表
+	CategoryBugs    Category = "/bugs/"    // 仅 Bugs
+	CategoryTricks  Category = "/tricks/"  // 仅 Tricks
+	CategoryExploit Category = "/exploit/" // 仅 Exploits（需带页码）
+	CategoryDorks   Category = "/dorks/"   // 仅 Dorks
+	CategoryCveList Category = "/cvelist/" // 仅含 CVE
+	CategoryCweList Category = "/cwelist/" // 仅含 CWE
+)
+
+// CrawlCategory 爬取指定分类的漏洞列表
+// 复用 ParseListPage 解析器，支持 /wlb/、/bugs/、/tricks/、/dorks/、/cvelist/、/cwelist/ 等分类。
+// 对于 /exploit/ 等带页码的分类，page 参数生效；无分页的分类（如 /bugs/）page 被忽略。
+//
+// 参数:
+//   - category: 分类，取 CategoryXxx 常量
+//   - page: 页码（从 1 开始），对带页码的分类生效
+//   - outputPath: 结果保存路径，为空则不保存
+//
+// 返回值:
+//   - *model.VulnerabilityList: 解析后的漏洞列表
+//   - error: 爬取或解析错误
+func (c *Crawler) CrawlCategory(category Category, page int, outputPath string) (*model.VulnerabilityList, error) {
+	if page < 1 {
+		page = 1
+	}
+	path := string(category)
+	// /exploit/ 等带页码的分类拼接页码
+	if category == CategoryExploit {
+		path = fmt.Sprintf("/exploit/%d", page)
+	}
+	return c.CrawlPage(path, outputPath)
+}
+
 // CrawlVulnerabilityDetail 爬取漏洞详情页面并保存结果
 // 用于获取单个漏洞的详细信息
 // 参数:

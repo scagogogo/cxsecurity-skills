@@ -145,6 +145,39 @@ func (c *Crawler) CrawlCategory(category Category, page int, outputPath string) 
 	return c.CrawlPage(path, outputPath)
 }
 
+// CrawlCweList 爬取指定 CWE 编号下的漏洞列表
+// 例如 CrawlCweList("CWE-79", "") 爬取 https://cxsecurity.com/cwe/CWE-79
+//
+// 参数:
+//   - cweID: CWE 编号，如 "CWE-79"（也可传 "79"，会自动补前缀）
+//   - outputPath: 结果保存路径，为空则不保存
+//
+// 返回值:
+//   - *model.VulnerabilityList: 该 CWE 下的漏洞列表
+//   - error: 爬取或解析错误
+func (c *Crawler) CrawlCweList(cweID string, outputPath string) (*model.VulnerabilityList, error) {
+	// 规范化 CWE 编号
+	id := strings.TrimSpace(cweID)
+	if !strings.HasPrefix(strings.ToUpper(id), "CWE-") {
+		id = "CWE-" + id
+	}
+	path := "/cwe/" + id
+	htmlContent, err := c.client.GetPage(path)
+	if err != nil {
+		return nil, fmt.Errorf("获取 CWE 列表页面内容失败: %w", err)
+	}
+	result, err := c.parser.ParseListPage(htmlContent)
+	if err != nil {
+		return nil, fmt.Errorf("解析 CWE 列表页面内容失败: %w", err)
+	}
+	if outputPath != "" {
+		if err := c.saveResult(result, outputPath); err != nil {
+			return nil, fmt.Errorf("保存 CWE 列表结果失败: %w", err)
+		}
+	}
+	return result, nil
+}
+
 // CrawlVulnerabilityDetail 爬取漏洞详情页面并保存结果
 // 用于获取单个漏洞的详细信息
 // 参数:

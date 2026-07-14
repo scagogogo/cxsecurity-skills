@@ -90,6 +90,13 @@ func (p *Parser) ParseListPage(htmlContent string) (*model.VulnerabilityList, er
 		table = doc.Find("table[width='100%'][border='0'][cellpadding='0'][cellspacing='0']")
 	}
 
+	// 如果仍未找到，尝试查找 CWE 详情页表格（任意含 issue 链接的 table）
+	if table.Length() == 0 {
+		table = doc.Find("table").FilterFunction(func(i int, s *goquery.Selection) bool {
+			return s.Find("td h6 a[href*='/issue/WLB-']").Length() > 0
+		})
+	}
+
 	// 确保找到了表格
 	if table.Length() == 0 {
 		// 返回空结果而不是错误，因为可能是合法的空结果页
@@ -98,6 +105,62 @@ func (p *Parser) ParseListPage(htmlContent string) (*model.VulnerabilityList, er
 
 	// 检查是否是搜索结果页面
 	isSearchPage := doc.Find("div[ng-controller='PagIt']").Length() > 0
+
+	// 检查是否是 CWE 详情页（issue 链接直接在 <td><h6><A href=...> 中，无 col-md-7 包裹）
+	isCwePage := doc.Find("td h6 a[href*='/issue/WLB-']").Length() > 0 && !isSearchPage
+
+	if isCwePage {
+		// 解析 CWE 详情页：每个 <tr> 含一行漏洞
+		table.Find("tr").Each(func(i int, row *goquery.Selection) {
+			cells := row.Find("td")
+			if cells.Length() < 2 {
+				return
+			}
+			// 风险级别（第一列）
+			riskLevel := strings.TrimSpace(cells.Eq(0).Find("span.label").Text())
+			// 标题和URL（第二列的 h6 a）
+			titleCell := cells.Eq(1).Find("h6 a")
+			title := strings.TrimSpace(titleCell.Text())
+			url, _ := titleCell.Attr("href")
+			if url != "" && !strings.HasPrefix(url, "http") {
+				url = "https://cxsecurity.com" + url
+			}
+			// 提取 CVE/CWE
+			var cve, cwe string
+			if cveMatches := cvePattern.FindStringSubmatch(title); len(cveMatches) > 0 {
+				cve = cveMatches[0]
+			}
+			if cweMatches := cwePattern.FindStringSubmatch(title); len(cweMatches) > 0 {
+				cwe = cweMatches[0]
+			}
+			// 日期（如有第三列）
+			var date time.Time
+			if cells.Length() >= 3 {
+				dateStr := strings.TrimSpace(cells.Eq(2).Find("font").Text())
+				for _, format := range []string{"02.01.2006", "2006-01-02"} {
+					if parsed, err := time.Parse(format, dateStr); err == nil {
+						date = parsed
+						break
+					}
+				}
+			}
+			vulnerability := model.Vulnerability{
+				Date:      date,
+				Title:     title,
+				URL:       url,
+				RiskLevel: riskLevel,
+				CVE:       cve,
+				CWE:       cwe,
+				Tags:      []string{},
+			}
+			if vulnerability.Title != "" {
+				result.Items = append(result.Items, vulnerability)
+			}
+		})
+		result.CurrentPage = 1
+		result.TotalPages = 1
+		return result, nil
+	}
 
 	// 根据页面类型决定如何解析
 	if isSearchPage {

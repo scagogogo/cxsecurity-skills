@@ -190,6 +190,77 @@ go get github.com/scagogogo/cxsecurity-skills
 - `-s, --sort`: 排序方式（ASC或DESC）
 - `--no-paging`: 禁用交互式分页
 
+### 分类列表命令
+
+按分类爬取漏洞列表，支持全站、仅Bugs、仅Tricks、仅Dorks、仅CVE、仅CWE等分类。
+
+```bash
+# 爬取全部漏洞列表
+./cxcrawler category --type wlb
+
+# 爬取仅 Bugs 分类
+./cxcrawler category --type bugs --output bugs.json
+
+# 爬取仅含 CVE 的列表
+./cxcrawler category --type cvelist
+
+# 爬取仅 Exploits 分类（支持分页）
+./cxcrawler category --type exploit --page 2
+```
+
+参数说明：
+- `-t, --type`: 分类，可选值：wlb(全部)/bugs/tricks/dorks/cvelist/cwelist/exploit，默认 wlb
+- `-p, --page`: 页码（仅 exploit 生效），默认 1
+- `-o, --output`: 结果保存路径（JSON格式）
+
+### CWE列表命令
+
+爬取指定 CWE 分类下的所有漏洞，例如 CWE-79（跨站脚本）。
+
+```bash
+# 爬取 CWE-79 下的漏洞
+./cxcrawler cwe --id CWE-79
+
+# 也支持简写（自动补全 CWE- 前缀）
+./cxcrawler cwe --id 79 --output cwe79.json
+```
+
+参数说明：
+- `-i, --id`: CWE 编号（必填），如 CWE-79 或 79
+- `-o, --output`: 结果保存路径（JSON格式）
+
+### 研究员排行榜命令
+
+爬取研究员 TOP1000 排行榜，按已报告漏洞数量降序排列。
+
+```bash
+# 爬取排行榜第 1 页
+./cxcrawler ranking --page 1
+
+# 保存结果
+./cxcrawler ranking --page 1 --output ranking.json
+```
+
+参数说明：
+- `-p, --page`: 页码（每页约100名研究员），默认 1
+- `-o, --output`: 结果保存路径（JSON格式）
+
+### RSS订阅命令
+
+爬取 cxsecurity.com 的 RSS 订阅源。
+
+```bash
+# 爬取全部 RSS 订阅
+./cxcrawler rss --type all
+
+# 爬取仅 Exploits 的 RSS
+./cxcrawler rss --type exploit --output exploit.json
+```
+
+参数说明：
+- `-t, --type`: 分类，可选值：all/exploit/dorks/vulnerabilities，默认 all
+- `-o, --output`: 结果保存路径（JSON格式）
+
 ## Golang API
 
 ### HTTP客户端
@@ -288,6 +359,58 @@ result, err := searcher.SearchAdvanced(&SearchOptions{
     SortOrder: "DESC",
 })
 ```
+
+### 分类列表API
+
+爬取指定分类的漏洞列表，复用统一的列表解析器。
+
+```go
+c := crawler.NewCrawler()
+// 爬取 /bugs/ 分类
+list, err := c.CrawlCategory(crawler.CategoryBugs, 1, "")
+// 爬取 /cvelist/ 分类并保存
+list, err = c.CrawlCategory(crawler.CategoryCveList, 1, "cve_list.json")
+```
+
+可选分类常量：`CategoryFull`(/wlb/)、`CategoryBugs`、`CategoryTricks`、`CategoryExploit`、`CategoryDorks`、`CategoryCveList`、`CategoryCweList`
+
+### CWE列表API
+
+爬取指定 CWE 编号下的漏洞列表，自动规范化 CWE ID。
+
+```go
+c := crawler.NewCrawler()
+// 爬取 CWE-79 下的漏洞列表（传 "79" 会自动补全为 "CWE-79"）
+list, err := c.CrawlCweList("CWE-79", "cwe79.json")
+fmt.Printf("CWE-79 下共 %d 条漏洞\n", len(list.Items))
+```
+
+### 研究员排行榜API
+
+爬取 TOP1000 研究员排行榜。
+
+```go
+c := crawler.NewCrawler()
+ranking, err := c.CrawlRanking(1, "ranking.json")
+if len(ranking.Researchers) > 0 {
+    top := ranking.Researchers[0]
+    fmt.Printf("第1名: %s (%s) %d个漏洞\n", top.Name, top.Country, top.Count)
+}
+```
+
+### RSS订阅API
+
+爬取 RSS 订阅源（XML 解析）。
+
+```go
+c := crawler.NewCrawler()
+feed, err := c.CrawlRss(crawler.RssAll, "rss.json")
+for _, item := range feed.Items {
+    fmt.Printf("%s — %s — %s\n", item.GUID, item.Title, item.Creator)
+}
+```
+
+可选 RSS 分类常量：`RssAll`、`RssExploit`、`RssDorks`、`RssVulnerabilities`
 
 ## HTTP API
 
@@ -435,6 +558,119 @@ GET /api/author/{id}
 }
 ```
 
+#### 5. 分类列表接口
+
+```http
+GET /api/category?type=bugs&page=1
+```
+
+请求参数：
+- `type`: 分类，可选值：wlb/bugs/tricks/dorks/cvelist/cwelist/exploit，默认 wlb
+- `page`: 页码（仅 exploit 生效），默认 1
+
+响应示例：
+```json
+{
+  "success": true,
+  "data": {
+    "items": [
+      {
+        "id": "WLB-2026070004",
+        "title": "XenForo XSS CVE Scanner",
+        "risk_level": "Low",
+        "author": "Xasthur"
+      }
+    ],
+    "current_page": 1,
+    "total_pages": 1
+  }
+}
+```
+
+#### 6. CWE列表接口
+
+```http
+GET /api/cwe?id=CWE-79
+```
+
+请求参数：
+- `id`: CWE 编号（必需），如 CWE-79 或 79
+
+响应示例：
+```json
+{
+  "success": true,
+  "data": {
+    "items": [
+      {
+        "title": "XenForo XSS CVE Scanner",
+        "risk_level": "Low",
+        "cve": "CVE-2026-35055"
+      }
+    ],
+    "current_page": 1,
+    "total_pages": 1
+  }
+}
+```
+
+#### 7. 研究员排行榜接口
+
+```http
+GET /api/ranking?page=1
+```
+
+请求参数：
+- `page`: 页码（每页约100名），默认 1
+
+响应示例：
+```json
+{
+  "success": true,
+  "data": {
+    "current_page": 1,
+    "total_pages": 1,
+    "researchers": [
+      {
+        "rank": 1,
+        "name": "KingSkrupellos",
+        "country": "gb",
+        "author_url": "https://cxsecurity.com/author/KingSkrupellos/1/",
+        "count": 968
+      }
+    ]
+  }
+}
+```
+
+#### 8. RSS订阅接口
+
+```http
+GET /api/rss?type=all
+```
+
+请求参数：
+- `type`: 分类，可选值：all/exploit/dorks/vulnerabilities，默认 all
+
+响应示例：
+```json
+{
+  "success": true,
+  "data": {
+    "title": "CXSECURITY Database RSS Feed - CXSecurity.com",
+    "link": "https://cxsecurity.com/wlb/",
+    "items": [
+      {
+        "title": "XenForo XSS CVE Scanner",
+        "link": "https://cxsecurity.com/issue/WLB-2026070004",
+        "guid": "WLB-2026070004",
+        "creator": "Xasthur"
+      }
+    ]
+  }
+}
+```
+
 ## 示例代码
 
 完整的示例代码请查看 [examples](examples) 目录：
@@ -445,6 +681,10 @@ GET /api/author/{id}
 - [漏洞详情示例](examples/04-vulnerability-detail)
 - [CVE详情示例](examples/05-cve-detail)
 - [作者信息示例](examples/06-author-info)
+- [分类列表示例](examples/07-category-list)
+- [CWE列表示例](examples/08-cwe-list)
+- [RSS订阅示例](examples/09-rss-feed)
+- [研究员排行示例](examples/10-ranking)
 
 ## 开发贡献
 

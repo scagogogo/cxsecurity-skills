@@ -103,11 +103,23 @@ func (p *Parser) ParseListPage(htmlContent string) (*model.VulnerabilityList, er
 		return result, nil
 	}
 
-	// 检查是否是搜索结果页面
-	isSearchPage := doc.Find("div[ng-controller='PagIt']").Length() > 0
+	// 判定页面类型：标准列表页 / 搜索页 / CWE 详情页
+	// 判据矩阵（已用真实页面验证，goquery 属性选择器视角）：
+	//   标准 /exploit/N、/bugs/ 等：有 div.col-md-7（issue 链接在 col-md-7 > h6 > a）
+	//   搜索页 /search/wlb/...：无 col-md-7，但有 Angular 分页控制器 div[ng-controller='PagIt']
+	//                          （4 列表格：risk/topic/date/author，走搜索分支完整提取字段）
+	//   CWE 详情页 /cwe/CWE-xx：无 col-md-7，也无分页控制器（issue 链接直接在 td h6 a）
+	// 关键：列表页与搜索页都有 div[ng-controller='PagIt']（分页控制器），必须先用 col-md-7
+	// 把列表页分流到标准分支，否则列表页会被误判为搜索页、走搜索分支（要求 td≥3，列表行 td=2）解析 0 条
+	hasColMd7 := doc.Find("div.col-md-7").Length() > 0
+	hasPagIt := doc.Find("div[ng-controller='PagIt']").Length() > 0
 
-	// 检查是否是 CWE 详情页（issue 链接直接在 <td><h6><A href=...> 中，无 col-md-7 包裹）
-	isCwePage := doc.Find("td h6 a[href*='/issue/WLB-']").Length() > 0 && !isSearchPage
+	// 无 col-md-7 且有 PagIt 分页控制器 → 搜索页（走搜索分支）
+	isSearchPage := !hasColMd7 && hasPagIt
+
+	// 无 col-md-7 且无分页控制器，issue 链接直接在 td h6 a → CWE 详情页（走 CWE 分支）
+	isCwePage := !hasColMd7 && !hasPagIt &&
+		doc.Find("td h6 a[href*='/issue/WLB-']").Length() > 0
 
 	if isCwePage {
 		// 解析 CWE 详情页：每个 <tr> 含一行漏洞
@@ -185,7 +197,11 @@ func (p *Parser) ParseListPage(htmlContent string) (*model.VulnerabilityList, er
 			riskLevel := strings.TrimSpace(riskLevelCell.Text())
 
 			// 标题和URL (第二列)
+			// 标准搜索结果用 h6 a 包裹标题；/dorks/ 等页面用 b a（无 h6），需回退到直接 a
 			titleCell := cells.Eq(1).Find("h6 a")
+			if titleCell.Length() == 0 {
+				titleCell = cells.Eq(1).Find("a[href*='/issue/']")
+			}
 			title := strings.TrimSpace(titleCell.Text())
 			url, _ := titleCell.Attr("href")
 

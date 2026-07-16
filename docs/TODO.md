@@ -39,6 +39,15 @@ ASC、DESC是指定如何排序
 
 提交所有本地变更，并推送至github仓库
 
+---------------------------------------
+
+三层架构与全接口覆盖（2026-07-16 已完成）：
+
+- [x] 补齐 cxsecurity.com 剩余 3 个真实接口：CrawlCategory(bogus /bogus/)、CrawlCveProducts(/cveproducts/X/)、CrawlCveVendors(/cvevendors/X/)
+- [x] 新增 bogus / cveproducts / cvevendors 三个 Cobra CLI 子命令
+- [x] 新增第三层 AI Agent Skills 文档层（skills/cxsecurity/，渐进式披露：SKILL.md + reference/ + scripts/）
+- [x] 端到端验证扩展至全部 13 个接口，均真实抓取（通过 13 / 失败 0）
+
 
 
 

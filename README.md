@@ -469,6 +469,40 @@ for _, e := range dict.Entries {
 }
 ```
 
+### Bogus 假漏洞列表 API
+
+爬取 cxsecurity.com 的 Fake Notes 假漏洞列表，复用 `CrawlCategory` 与 `CategoryBogus` 分类常量，按页码翻页。
+
+```go
+c := crawler.NewCrawler()
+// 爬取 bogus 假漏洞第 1 页
+list, err := c.CrawlCategory(crawler.CategoryBogus, 1, "bogus.json")
+fmt.Printf("第 %d 页，共 %d 条\n", list.CurrentPage, len(list.Items))
+```
+
+### CVE 产品字典 API
+
+爬取 CVE 受影响产品字典，按字母 A-Z 分页。每个产品条目含名称与详情链接。
+
+```go
+c := crawler.NewCrawler()
+page, err := c.CrawlCveProducts("A", "cveproducts_A.json")
+fmt.Printf("字母 %s，共 %d 条产品\n", page.Letter, len(page.Entries))
+for _, e := range page.Entries {
+    fmt.Println(e.Name, e.URL) // 如 "A+ store e-commerce" -> https://cxsecurity.com/cveproduct/8832/...
+}
+```
+
+### CVE 厂商字典 API
+
+爬取 CVE 厂商字典，按字母 A-Z 分页。
+
+```go
+c := crawler.NewCrawler()
+page, err := c.CrawlCveVendors("A", "cvevendors_A.json")
+fmt.Printf("字母 %s，共 %d 条厂商\n", page.Letter, len(page.Entries))
+```
+
 ## HTTP API
 
 ### 服务启动
@@ -789,6 +823,22 @@ GET /api/cwe-dict
 - [研究员排行示例](examples/10-ranking)
 - [CVEMAP示例](examples/11-cvemap)
 - [CWE字典示例](examples/12-cwe-dictionary)
+- [端到端验证示例](examples/13-e2e-verify)
+- [Bogus假漏洞列表示例](examples/14-bogus-list)
+- [CVE产品字典型例](examples/15-cve-products)
+- [CVE厂商字典型例](examples/16-cve-vendors)
+
+## 三层架构
+
+本项目提供三种使用方式，覆盖不同场景：
+
+1. **Go SDK API**（`pkg/crawler`）：程序化集成，13 个接口均真实抓取 cxsecurity.com（非 mock）。
+2. **命令行客户端**（`cmd/`，基于 Cobra）：`cxcrawler` 二进制，开箱即用，表格输出 + JSON 落盘。
+3. **AI Agent Skills**（`skills/cxsecurity/`）：渐进式披露的 Markdown 文档，供 AI Agent 调用。
+   - 入口：`skills/cxsecurity/SKILL.md`
+   - CLI 参考：`skills/cxsecurity/reference/cli-reference.md`
+   - SDK 参考：`skills/cxsecurity/reference/sdk-reference.md`
+   - 快速验证：`bash skills/cxsecurity/scripts/cxsec-quickstart.sh`
 
 ## 开发贡献
 

@@ -701,6 +701,10 @@ var apiCmd = &cobra.Command{
 		r.HandleFunc("/api/rss", corsMiddleware(authMiddleware(handleRss(c)))).Methods("GET", "OPTIONS")
 		r.HandleFunc("/api/cvemap", corsMiddleware(authMiddleware(handleCveMap(c)))).Methods("GET", "OPTIONS")
 		r.HandleFunc("/api/cwe-dict", corsMiddleware(authMiddleware(handleCweDict(c)))).Methods("GET", "OPTIONS")
+		r.HandleFunc("/api/bogus", corsMiddleware(authMiddleware(handleBogus(c)))).Methods("GET", "OPTIONS")
+		r.HandleFunc("/api/cveproducts", corsMiddleware(authMiddleware(handleCveProducts(c)))).Methods("GET", "OPTIONS")
+		r.HandleFunc("/api/cvevendors", corsMiddleware(authMiddleware(handleCveVendors(c)))).Methods("GET", "OPTIONS")
+		r.HandleFunc("/api/search-cve", corsMiddleware(authMiddleware(handleSearchCve(c)))).Methods("GET", "OPTIONS")
 
 		// 添加API文档路由
 		r.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) {
@@ -722,6 +726,10 @@ var apiCmd = &cobra.Command{
 			fmt.Fprintf(w, "GET /api/rss?type=all - 获取RSS订阅源\n")
 			fmt.Fprintf(w, "GET /api/cvemap?page=1 - 获取CVEMAP全站CVE列表\n")
 			fmt.Fprintf(w, "GET /api/cwe-dict - 获取CWE字典\n")
+			fmt.Fprintf(w, "GET /api/bogus?page=1 - 获取Bogus Fake Notes列表\n")
+			fmt.Fprintf(w, "GET /api/cveproducts?letter=A - 获取CVE产品字典\n")
+			fmt.Fprintf(w, "GET /api/cvevendors?letter=A - 获取CVE厂商字典\n")
+			fmt.Fprintf(w, "GET /api/search-cve?keyword=CVE-2024 - 按CVE内容搜索（返回cveshow链接）\n")
 		})
 
 		// 启动服务器
@@ -912,6 +920,122 @@ func handleCweDict(c *crawler.Crawler) http.HandlerFunc {
 		json.NewEncoder(w).Encode(APIResponse{
 			Success: true,
 			Data:    dict,
+		})
+	}
+}
+
+// handleBogus 处理 GET /api/bogus?page=1
+// 获取 Bogus Fake Notes 假漏洞列表
+func handleBogus(c *crawler.Crawler) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		page, _ := strconv.Atoi(r.URL.Query().Get("page"))
+		if page < 1 {
+			page = 1
+		}
+		list, err := c.CrawlCategory(crawler.CategoryBogus, page, "")
+		if err != nil {
+			json.NewEncoder(w).Encode(APIResponse{
+				Success: false,
+				Error:   err.Error(),
+			})
+			return
+		}
+		json.NewEncoder(w).Encode(APIResponse{
+			Success: true,
+			Data:    list,
+		})
+	}
+}
+
+// handleCveProducts 处理 GET /api/cveproducts?letter=A
+// 获取 CVE 产品字典（按字母分页）
+func handleCveProducts(c *crawler.Crawler) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		letter := r.URL.Query().Get("letter")
+		if letter == "" {
+			letter = "A"
+		}
+		letter = strings.ToUpper(letter)
+		if len(letter) > 1 {
+			letter = string(letter[0])
+		}
+		dict, err := c.CrawlCveProducts(letter, "")
+		if err != nil {
+			json.NewEncoder(w).Encode(APIResponse{
+				Success: false,
+				Error:   err.Error(),
+			})
+			return
+		}
+		json.NewEncoder(w).Encode(APIResponse{
+			Success: true,
+			Data:    dict,
+		})
+	}
+}
+
+// handleCveVendors 处理 GET /api/cvevendors?letter=A
+// 获取 CVE 厂商字典（按字母分页）
+func handleCveVendors(c *crawler.Crawler) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		letter := r.URL.Query().Get("letter")
+		if letter == "" {
+			letter = "A"
+		}
+		letter = strings.ToUpper(letter)
+		if len(letter) > 1 {
+			letter = string(letter[0])
+		}
+		dict, err := c.CrawlCveVendors(letter, "")
+		if err != nil {
+			json.NewEncoder(w).Encode(APIResponse{
+				Success: false,
+				Error:   err.Error(),
+			})
+			return
+		}
+		json.NewEncoder(w).Encode(APIResponse{
+			Success: true,
+			Data:    dict,
+		})
+	}
+}
+
+// handleSearchCve 处理 GET /api/search-cve?keyword=CVE-2024&page=0&per_page=10&sort=DESC
+// 按 CVE 内容搜索，返回 cveshow CVE 链接列表
+func handleSearchCve(c *crawler.Crawler) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		keyword := r.URL.Query().Get("keyword")
+		if keyword == "" {
+			json.NewEncoder(w).Encode(APIResponse{
+				Success: false,
+				Error:   "必须指定 keyword 参数，例如 ?keyword=CVE-2024",
+			})
+			return
+		}
+		page, _ := strconv.Atoi(r.URL.Query().Get("page"))
+		if page < 0 {
+			page = 0
+		}
+		perPage, _ := strconv.Atoi(r.URL.Query().Get("per_page"))
+		if perPage != 10 && perPage != 30 {
+			perPage = 10
+		}
+		sortOrder := strings.ToUpper(r.URL.Query().Get("sort"))
+		if sortOrder != "ASC" && sortOrder != "DESC" {
+			sortOrder = "DESC"
+		}
+		result, err := c.SearchByCve(keyword, page, perPage, sortOrder, "")
+		if err != nil {
+			json.NewEncoder(w).Encode(APIResponse{
+				Success: false,
+				Error:   err.Error(),
+			})
+			return
+		}
+		json.NewEncoder(w).Encode(APIResponse{
+			Success: true,
+			Data:    result,
 		})
 	}
 }

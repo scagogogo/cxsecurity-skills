@@ -8,6 +8,8 @@ import (
 	"path/filepath"
 	"strings"
 	"time"
+
+	"github.com/scagogogo/cxsecurity-skills/pkg/model"
 )
 
 // SearchResult 表示搜索结果
@@ -182,6 +184,102 @@ func (c *Crawler) SearchVulnerabilitiesAdvanced(keyword string, page int, perPag
 	}
 
 	return result, nil
+}
+
+// SearchByCve 按 CVE 内容搜索，返回 cveshow CVE 详情链接列表。
+//
+// 与 SearchVulnerabilities（按漏洞标题搜索 /search/wlb/...，返回 issue/WLB 链接）不同，
+// 本方法走 /search/cve/... 端点，专门检索 CVE 编号或 CVE 描述内容，
+// 结果页主体是若干指向 /cveshow/CVE-xxx/ 的链接。
+//
+// URL 格式: /search/cve/{sortOrder}/AND/{endDate}.{startDate}/{page}/{perPage}/{keyword}/
+//
+// 参数:
+//   - keyword: 搜索关键词，例如 "CVE-2024" 或某个 CVE 编号、描述片段
+//   - page: 页码，从 0 开始（cxsecurity 的 CVE 搜索首页为 0）
+//   - perPage: 每页记录数，支持 10 或 30，其他值会被设为默认值 10
+//   - sortOrder: 排序顺序，支持 "ASC" 或 "DESC"，其他值会被设为默认值 "DESC"
+//   - outputPath: 结果保存路径，为空则不保存
+//
+// 返回值:
+//   - *model.CveSearchResult: CVE 搜索结果，包含去重后的 CVE 条目列表
+//   - error: 搜索过程中的错误
+//
+// 示例:
+//
+//	// 搜索包含 "CVE-2024" 的 CVE
+//	result, err := crawler.SearchByCve("CVE-2024", 0, 10, "DESC", "")
+//	if err != nil {
+//	    log.Fatal(err)
+//	}
+//	fmt.Printf("Found %d CVEs\n", len(result.Items))
+func (c *Crawler) SearchByCve(keyword string, page int, perPage int, sortOrder string, outputPath string) (*model.CveSearchResult, error) {
+	// 构建搜索 URL，格式为: /search/cve/DESC/AND/结束日期.开始日期/页码/每页数量/关键词/
+	currentTime := time.Now()
+	endDate := fmt.Sprintf("%d.%d.%d", currentTime.Year(), currentTime.Month(), currentTime.Day())
+	startDate := "1999.1.1"
+
+	// 默认值和验证
+	if perPage != 10 && perPage != 30 {
+		perPage = 10
+	}
+	if sortOrder != "ASC" && sortOrder != "DESC" {
+		sortOrder = "DESC"
+	}
+	if page < 0 {
+		page = 0
+	}
+
+	path := fmt.Sprintf("/search/cve/%s/AND/%s.%s/%d/%d/%s/",
+		sortOrder, endDate, startDate, page, perPage, url.QueryEscape(keyword))
+
+	// 获取页面内容
+	htmlContent, err := c.client.GetPage(path)
+	if err != nil {
+		return nil, fmt.Errorf("获取 CVE 搜索结果页面内容失败: %w", err)
+	}
+
+	// 解析 CVE 搜索结果页面
+	result, err := c.parser.ParseCveSearchPage(htmlContent)
+	if err != nil {
+		return nil, fmt.Errorf("解析 CVE 搜索结果页面内容失败: %w", err)
+	}
+
+	// 回填搜索元数据
+	result.Keyword = keyword
+	result.CurrentPage = page
+	result.PerPage = perPage
+	result.SortOrder = sortOrder
+
+	// 保存结果
+	if outputPath != "" {
+		if err := c.saveCveSearchResult(result, outputPath); err != nil {
+			return nil, fmt.Errorf("保存 CVE 搜索结果失败: %w", err)
+		}
+	}
+
+	return result, nil
+}
+
+// saveCveSearchResult 保存 CVE 搜索结果到 JSON 文件
+func (c *Crawler) saveCveSearchResult(result *model.CveSearchResult, outputPath string) error {
+	dir := filepath.Dir(outputPath)
+	if dir != "." && dir != "" {
+		if err := os.MkdirAll(dir, 0755); err != nil {
+			return fmt.Errorf("创建输出目录失败: %w", err)
+		}
+	}
+
+	jsonData, err := json.MarshalIndent(result, "", "  ")
+	if err != nil {
+		return fmt.Errorf("编码JSON失败: %w", err)
+	}
+
+	if err := os.WriteFile(outputPath, jsonData, 0644); err != nil {
+		return fmt.Errorf("写入文件失败: %w", err)
+	}
+
+	return nil
 }
 
 // saveSearchResult 保存搜索结果

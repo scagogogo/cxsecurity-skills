@@ -74,6 +74,13 @@ func (m *mockParser) ParseDictPage(htmlContent string, dictType string, letter s
 	}, nil
 }
 
+// ParseCveSearchPage 桩实现，满足扩展后的 HTMLParser 接口
+func (m *mockParser) ParseCveSearchPage(htmlContent string) (*model.CveSearchResult, error) {
+	return &model.CveSearchResult{
+		Items: []model.CveSearchItem{},
+	}, nil
+}
+
 func TestNewCrawler(t *testing.T) {
 	crawler := NewCrawler()
 	if crawler == nil {

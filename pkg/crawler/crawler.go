@@ -119,6 +119,7 @@ const (
 	CategoryDorks   Category = "/dorks/"   // 仅 Dorks
 	CategoryCveList Category = "/cvelist/" // 仅含 CVE
 	CategoryCweList Category = "/cwelist/" // 仅含 CWE
+	CategoryBogus  Category = "/bogus/"   // Fake Notes 假漏洞列表（需带页码）
 )
 
 // CrawlCategory 爬取指定分类的漏洞列表
@@ -138,9 +139,9 @@ func (c *Crawler) CrawlCategory(category Category, page int, outputPath string) 
 		page = 1
 	}
 	path := string(category)
-	// /exploit/ 等带页码的分类拼接页码
-	if category == CategoryExploit {
-		path = fmt.Sprintf("/exploit/%d", page)
+	// /exploit/、/bogus/ 等带页码的分类拼接页码
+	if category == CategoryExploit || category == CategoryBogus {
+		path = fmt.Sprintf("%s%d", string(category), page)
 	}
 	return c.CrawlPage(path, outputPath)
 }
@@ -369,7 +370,69 @@ func (c *Crawler) saveCweDictResult(result *model.CweDict, outputPath string) er
 	return os.WriteFile(outputPath, data, 0644)
 }
 
-// CrawlVulnerabilityDetail 爬取漏洞详情页面并保存结果
+// CrawlCveProducts 爬取 CVE 受影响产品字典的指定字母分页
+// 例如 CrawlCveProducts("A", "") 爬取 https://cxsecurity.com/cveproducts/A/
+// 字母参数支持 A-Z；传入空字符串默认 "A"
+//
+// 参数:
+//   - letter: 字母分页，如 "A"（不区分大小写，内部转大写）
+//   - outputPath: 结果保存路径，为空则不保存
+//
+// 返回值:
+//   - *model.DictPage: 产品字典页
+//   - error: 爬取或解析错误
+func (c *Crawler) CrawlCveProducts(letter string, outputPath string) (*model.DictPage, error) {
+	return c.crawlDict("product", letter, outputPath)
+}
+
+// CrawlCveVendors 爬取 CVE 厂商字典的指定字母分页
+// 例如 CrawlCveVendors("A", "") 爬取 https://cxsecurity.com/cvevendors/A/
+func (c *Crawler) CrawlCveVendors(letter string, outputPath string) (*model.DictPage, error) {
+	return c.crawlDict("vendor", letter, outputPath)
+}
+
+// crawlDict 字典爬取的内部实现，产品与厂商共用
+func (c *Crawler) crawlDict(dictType string, letter string, outputPath string) (*model.DictPage, error) {
+	l := strings.ToUpper(strings.TrimSpace(letter))
+	if l == "" {
+		l = "A"
+	}
+	var path string
+	if dictType == "vendor" {
+		path = "/cvevendors/" + l + "/"
+	} else {
+		path = "/cveproducts/" + l + "/"
+	}
+	htmlContent, err := c.client.GetPage(path)
+	if err != nil {
+		return nil, fmt.Errorf("获取字典页面内容失败: %w", err)
+	}
+	result, err := c.parser.ParseDictPage(htmlContent, dictType, l)
+	if err != nil {
+		return nil, fmt.Errorf("解析字典页面失败: %w", err)
+	}
+	if outputPath != "" {
+		if err := c.saveDictResult(result, outputPath); err != nil {
+			return nil, fmt.Errorf("保存字典结果失败: %w", err)
+		}
+	}
+	return result, nil
+}
+
+// saveDictResult 将字典结果保存为 JSON 文件
+func (c *Crawler) saveDictResult(result *model.DictPage, outputPath string) error {
+	dir := filepath.Dir(outputPath)
+	if dir != "" && dir != "." {
+		if err := os.MkdirAll(dir, 0755); err != nil {
+			return err
+		}
+	}
+	data, err := json.MarshalIndent(result, "", "  ")
+	if err != nil {
+		return err
+	}
+	return os.WriteFile(outputPath, data, 0644)
+}
 // 用于获取单个漏洞的详细信息
 // 参数:
 //   - path: 漏洞详情页面的路径，例如 "/issue/WLB-2024-0001"

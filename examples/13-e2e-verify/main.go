@@ -109,6 +109,27 @@ func main() {
 		check("CrawlCweDict", 0, err)
 	}
 
+	// 11. Bogus 假漏洞列表
+	if bl, err := c.CrawlCategory(crawler.CategoryBogus, 1, ""); err == nil {
+		check("CrawlCategory(bogus)", len(bl.Items), err)
+	} else {
+		check("CrawlCategory(bogus)", 0, err)
+	}
+
+	// 12. CVE 产品字典
+	if cp, err := c.CrawlCveProducts("A", ""); err == nil {
+		check("CrawlCveProducts(A)", len(cp.Entries), err)
+	} else {
+		check("CrawlCveProducts(A)", 0, err)
+	}
+
+	// 13. CVE 厂商字典
+	if cv, err := c.CrawlCveVendors("A", ""); err == nil {
+		check("CrawlCveVendors(A)", len(cv.Entries), err)
+	} else {
+		check("CrawlCveVendors(A)", 0, err)
+	}
+
 	fmt.Printf("\n========== 汇总 ==========\n通过 %d / 失败 %d / 共 %d\n", pass, fail, pass+fail)
 	if fail > 0 {
 		os.Exit(1)

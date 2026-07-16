@@ -20,7 +20,7 @@ var (
 var categoryCmd = &cobra.Command{
 	Use:   "category",
 	Short: "按分类爬取漏洞列表",
-	Long:  `爬取 cxsecurity.com 的分类漏洞列表，支持: wlb(全部) / bugs(仅Bugs) / tricks(仅Tricks) / dorks(仅Dorks) / cvelist(仅CVE) / cwelist(仅CWE) / exploit(仅Exploits)`,
+	Long:  `爬取 cxsecurity.com 的分类漏洞列表，支持: wlb(全部) / bugs(仅Bugs) / tricks(仅Tricks) / dorks(仅Dorks) / cvelist(仅CVE) / cwelist(仅CWE) / exploit(仅Exploits) / bogus(假漏洞Fake Notes)`,
 	Run: func(cmd *cobra.Command, args []string) {
 		c := crawler.NewCrawler()
 		var cat crawler.Category
@@ -39,8 +39,10 @@ var categoryCmd = &cobra.Command{
 			cat = crawler.CategoryCweList
 		case "exploit":
 			cat = crawler.CategoryExploit
+		case "bogus":
+			cat = crawler.CategoryBogus
 		default:
-			fmt.Println("错误: 不支持的分类，可选: wlb/bugs/tricks/dorks/cvelist/cwelist/exploit")
+			fmt.Println("错误: 不支持的分类，可选: wlb/bugs/tricks/dorks/cvelist/cwelist/exploit/bogus")
 			os.Exit(1)
 		}
 		list, err := c.CrawlCategory(cat, categoryPage, categoryOutput)
@@ -68,8 +70,8 @@ var categoryCmd = &cobra.Command{
 }
 
 func init() {
-	categoryCmd.Flags().StringVarP(&categoryType, "type", "t", "wlb", "分类: wlb/bugs/tricks/dorks/cvelist/cwelist/exploit")
-	categoryCmd.Flags().IntVarP(&categoryPage, "page", "p", 1, "页码（仅 exploit 生效）")
+	categoryCmd.Flags().StringVarP(&categoryType, "type", "t", "wlb", "分类: wlb/bugs/tricks/dorks/cvelist/cwelist/exploit/bogus")
+	categoryCmd.Flags().IntVarP(&categoryPage, "page", "p", 1, "页码（exploit/bogus 生效）")
 	categoryCmd.Flags().StringVarP(&categoryOutput, "output", "o", "", "结果保存路径(JSON)")
 	rootCmd.AddCommand(categoryCmd)
 }

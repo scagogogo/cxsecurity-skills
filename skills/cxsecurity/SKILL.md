@@ -39,7 +39,7 @@ list, _ := c.CrawlCategory(crawler.CategoryExploit, 1, "")
 bash skills/cxsecurity/scripts/cxsec-quickstart.sh
 ```
 
-## 接口总览（13 个）
+## 接口总览（14 个）
 
 | 接口 | SDK 方法 | CLI 子命令 |
 |------|---------|-----------|
@@ -47,6 +47,7 @@ bash skills/cxsecurity/scripts/cxsec-quickstart.sh
 | 漏洞详情 | CrawlVulnerabilityDetail | exploit (show) |
 | CVE 详情 | CrawlCveDetail | cve |
 | 关键词搜索 | SearchVulnerabilities | search |
+| CVE 内容搜索 | SearchByCve | search-cve |
 | 作者档案 | CrawlAuthor | author |
 | CWE 列表 | CrawlCweList | cwe |
 | 研究员排行 | CrawlRanking | ranking |

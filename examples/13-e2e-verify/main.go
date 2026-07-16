@@ -130,6 +130,13 @@ func main() {
 		check("CrawlCveVendors(A)", 0, err)
 	}
 
+	// 14. 按 CVE 内容搜索（/search/cve/...，返回 cveshow 链接）
+	if sc, err := c.SearchByCve("CVE-2024", 0, 10, "DESC", ""); err == nil {
+		check("SearchByCve(CVE-2024)", len(sc.Items), err)
+	} else {
+		check("SearchByCve(CVE-2024)", 0, err)
+	}
+
 	fmt.Printf("\n========== 汇总 ==========\n通过 %d / 失败 %d / 共 %d\n", pass, fail, pass+fail)
 	if fail > 0 {
 		os.Exit(1)

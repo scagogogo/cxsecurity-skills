@@ -35,6 +35,12 @@ cxcrawler cve -i CVE-2024-3094
 cxcrawler search -k "sql injection" -p 1
 ```
 
+### search-cve — 按 CVE 内容搜索
+```bash
+cxcrawler search-cve -k CVE-2024 -p 0 -n 10 -s DESC -o out.json
+```
+走 `/search/cve/...` 端点，返回去重后的 cveshow CVE 链接列表，与 `search`（按标题搜索 WLB）互补。`-p` 页码从 0 开始。
+
 ### author — 查询作者档案
 ```bash
 cxcrawler author -i KingSkrupellos

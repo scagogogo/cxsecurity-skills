@@ -38,6 +38,12 @@ r, err := c.SearchVulnerabilitiesAdvanced("XSS", 1, 10, "DESC", "out.json")
 ```
 `perPage` 仅支持 10 或 30；`sortOrder` 仅 ASC/DESC。返回 `*SearchResult`，含 `Vulnerabilities`。
 
+### SearchByCve
+```go
+r, err := c.SearchByCve("CVE-2024", 0, 10, "DESC", "out.json")
+```
+按 CVE 内容搜索（`/search/cve/...` 端点），与 `SearchVulnerabilities`（按漏洞标题 `/search/wlb/...` 返回 WLB 链接）不同，本方法返回去重后的 cveshow CVE 详情链接列表。`page` 从 0 开始；`perPage` 仅 10 或 30；`sortOrder` 仅 ASC/DESC。返回 `*model.CveSearchResult`，含 `Items`（`CveID`/`URL`/`Title`）。
+
 ### CrawlAuthor
 ```go
 a, err := c.CrawlAuthor("KingSkrupellos", "out.json")

@@ -65,6 +65,15 @@ func (m *mockParser) ParseCweDictPage(htmlContent string) (*model.CweDict, error
 	return &model.CweDict{}, nil
 }
 
+// ParseDictPage 桩实现，满足扩展后的 HTMLParser 接口
+func (m *mockParser) ParseDictPage(htmlContent string, dictType string, letter string) (*model.DictPage, error) {
+	return &model.DictPage{
+		Letter:  letter,
+		Type:    dictType,
+		Entries: []model.DictEntry{},
+	}, nil
+}
+
 func TestNewCrawler(t *testing.T) {
 	crawler := NewCrawler()
 	if crawler == nil {

@@ -51,6 +51,10 @@ type HTMLParser interface {
 	// 参数 htmlContent 是页面 HTML 内容。
 	// 返回 CWE 条目列表，解析失败则返回错误。
 	ParseCweDictPage(htmlContent string) (*model.CweDict, error)
+
+	// ParseDictPage 解析 CVE 产品/厂商字典页面（/cveproducts/X/、/cvevendors/X/）
+	// dictType 为 "product" 或 "vendor"，letter 为当前字母分页
+	ParseDictPage(htmlContent string, dictType string, letter string) (*model.DictPage, error)
 }
 
 // Parser 是HTMLParser接口的默认实现，提供了对CXSecurity网站各类页面的解析功能。

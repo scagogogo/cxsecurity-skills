@@ -83,3 +83,41 @@ func TestCrawlCategory_EmptyHTML(t *testing.T) {
 		t.Error("空 HTML 期望返回错误")
 	}
 }
+
+// TestCrawlCategory_PageGtOneAppendsPage 验证 page>1 时所有分类都拼接页码（修复翻页遗漏）
+func TestCrawlCategory_PageGtOneAppendsPage(t *testing.T) {
+	cases := []struct {
+		cat  Category
+		page int
+		want string
+	}{
+		{CategoryBugs, 2, "/bugs/2"},
+		{CategoryTricks, 3, "/tricks/3"},
+		{CategoryDorks, 2, "/dorks/2"},
+		{CategoryExploit, 2, "/exploit/2"},
+		{CategoryBogus, 2, "/bogus/2"},
+	}
+	for _, tc := range cases {
+		mock := &MockCategoryClient{HTML: bugListHTMLFixture}
+		c := &Crawler{client: mock, parser: NewParser()}
+		_, _ = c.CrawlCategory(tc.cat, tc.page, "")
+		if mock.LastPath != tc.want {
+			t.Errorf("分类 %s page=%d：期望路径 %s，实际 %s", tc.cat, tc.page, tc.want, mock.LastPath)
+		}
+	}
+}
+
+// TestCrawlCategory_PageOneNoSuffix 验证 page=1 保持原路径（不拼接 /1 触发 302）
+func TestCrawlCategory_PageOneNoSuffix(t *testing.T) {
+	cases := []Category{
+		CategoryBugs, CategoryTricks, CategoryDorks, CategoryCveList, CategoryCweList,
+	}
+	for _, cat := range cases {
+		mock := &MockCategoryClient{HTML: bugListHTMLFixture}
+		c := &Crawler{client: mock, parser: NewParser()}
+		_, _ = c.CrawlCategory(cat, 1, "")
+		if mock.LastPath != string(cat) {
+			t.Errorf("分类 %s page=1：期望路径 %s，实际 %s", cat, string(cat), mock.LastPath)
+		}
+	}
+}

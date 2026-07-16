@@ -139,8 +139,10 @@ func (c *Crawler) CrawlCategory(category Category, page int, outputPath string) 
 		page = 1
 	}
 	path := string(category)
-	// /exploit/、/bogus/ 等带页码的分类拼接页码
-	if category == CategoryExploit || category == CategoryBogus {
+	// 抓包证实 /bugs/N、/tricks/N、/dorks/N、/cwelist/N、/cvelist/N、/cvemap/N、/exploit/N、/bogus/N
+	// 均支持页码翻页（Angular controller 用 window.location.href 跳转 page）。
+	// page=1 保持原分类路径（避免 /cvelist/1、/cwelist/1 触发 302）；page>1 拼接页码后缀。
+	if page > 1 {
 		path = fmt.Sprintf("%s%d", string(category), page)
 	}
 	return c.CrawlPage(path, outputPath)

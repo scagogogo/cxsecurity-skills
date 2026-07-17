@@ -3,7 +3,9 @@ package crawler
 import (
 	"errors"
 	"io"
+	"math/rand"
 	"net/http"
+	"net/http/cookiejar"
 	"net/url"
 	"time"
 )
@@ -71,12 +73,24 @@ type ClientOption func(*Client)
 // 2. 每次重试之间有可配置的延迟时间
 // 3. 支持处理各种HTTP状态码，包括重定向
 // 4. 自动处理响应编码，确保正确解析页面内容
+// Client 是HTTP客户端的具体实现。
+//
+// 隐蔽性设计（反爬规避）：
+// - profile: 每个 Client 实例创建时从 UA 池随机选定的浏览器指纹，生命周期内固定
+// - rand: 局部随机源，用于请求抖动，避免全局锁竞争
+// - jitterMin/jitterMax: 请求间随机延迟范围，模拟人类节奏
+// - cookieJar: 内存 Cookie 会话保持，使多次请求像同一浏览器会话
 type Client struct {
-	client        *http.Client      // 标准HTTP客户端
-	baseURL       string            // 网站基础URL
-	maxRetries    int               // 最大重试次数
-	retryDelay    time.Duration     // 重试间隔时间
+	client        *http.Client // 标准HTTP客户端
+	baseURL       string       // 网站基础URL
+	maxRetries    int          // 最大重试次数
+	retryDelay    time.Duration    // 重试间隔时间
 	customHeaders map[string]string // 自定义HTTP头
+	profile       browserProfile // 实例固定的浏览器指纹（UA + Sec-Ch-Ua 等）
+	rand          *rand.Rand     // 局部随机源（UA 选择已用，抖动复用）
+	jitterMin     time.Duration  // 请求前随机抖动下限
+	jitterMax     time.Duration  // 请求前随机抖动上限
+	cookieJar     http.CookieJar // 内存 Cookie Jar
 }
 
 // WithTimeout 设置客户端超时时间
@@ -175,6 +189,20 @@ func WithHeader(key, value string) ClientOption {
 	}
 }
 
+// WithJitter 设置请求间随机抖动延迟范围，模拟人类请求节奏以规避频率型 IDS。
+// min/max 同时为 0 时关闭抖动（用于测试或高速场景）。
+//
+// 用法:
+//
+//	client := NewClient(WithJitter(1*time.Second, 3*time.Second))
+//	client := NewClient(WithJitter(0, 0)) // 关闭抖动
+func WithJitter(min, max time.Duration) ClientOption {
+	return func(c *Client) {
+		c.jitterMin = min
+		c.jitterMax = max
+	}
+}
+
 // NewClient 创建一个新的Client实例
 // 默认配置:
 //   - 超时时间: 30秒
@@ -202,21 +230,38 @@ func WithHeader(key, value string) ClientOption {
 //	    WithHeader("User-Agent", "Custom Agent"),
 //	)
 func NewClient(options ...ClientOption) *Client {
-	client := &Client{
+	jar, _ := cookiejar.New(nil) // 内存 Jar，nil options 安全
+	c := &Client{
 		client: &http.Client{
 			Timeout: 30 * time.Second,
+			Jar:     jar,
 		},
 		baseURL:    "https://cxsecurity.com",
 		maxRetries: 3,
 		retryDelay: 500 * time.Millisecond,
+		rand:       newSeededRand(),
+		jitterMin:  2 * time.Second,
+		jitterMax:  5 * time.Second,
+		cookieJar:  jar,
+	}
+	// 选定本实例固定的浏览器指纹
+	c.profile = pickBrowserProfile(c.rand)
+	// 应用自定义重定向策略：透传请求头，限制最多 10 次跳转
+	c.client.CheckRedirect = func(req *http.Request, via []*http.Request) error {
+		if len(via) >= 10 {
+			return errors.New("stopped after 10 redirects")
+		}
+		// 重定向请求复用实例指纹头
+		c.profile.applyBrowserHeaders(req, "")
+		return nil
 	}
 
 	// 应用选项
 	for _, option := range options {
-		option(client)
+		option(c)
 	}
 
-	return client
+	return c
 }
 
 // GetBaseURL 返回客户端配置的基础URL
@@ -309,17 +354,20 @@ func (c *Client) GetPage(path string) (string, error) {
 func (c *Client) doRequest(path string) (string, error) {
 	url := c.baseURL + path
 
+	// 请求前抖动，模拟人类浏览节奏，规避频率型 IDS（测试或关闭场景 min/max=0 立即返回）
+	jitterSleep(c.rand, c.jitterMin, c.jitterMax)
+
 	req, err := http.NewRequest("GET", url, nil)
 	if err != nil {
 		return "", err
 	}
 
-	// 设置基本的请求头，模拟浏览器行为
-	req.Header.Set("User-Agent", "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/91.0.4472.124 Safari/537.36")
-	req.Header.Set("Accept", "text/html,application/xhtml+xml,application/xml;q=0.9,image/webp,*/*;q=0.8")
-	req.Header.Set("Accept-Language", "en-US,en;q=0.5")
+	// 注入实例固定的浏览器指纹头（UA + Sec-Ch-Ua + Sec-Fetch-* 等）
+	// 与 NewClient 选定的 profile 一致，使同会话多次请求像同一真实浏览器
+	referer := c.baseURL + "/"
+	c.profile.applyBrowserHeaders(req, referer)
 
-	// 设置自定义请求头
+	// 设置自定义请求头（覆盖指纹头，供调用方精细控制）
 	for key, value := range c.customHeaders {
 		req.Header.Set(key, value)
 	}
@@ -330,7 +378,7 @@ func (c *Client) doRequest(path string) (string, error) {
 	}
 	defer resp.Body.Close()
 
-	// 读取响应内容
+	// 读取响应内容（Transport 自动透明解压 gzip）
 	bodyBytes, err := io.ReadAll(resp.Body)
 	if err != nil {
 		return "", err

@@ -59,3 +59,20 @@ bash skills/cxsecurity/scripts/cxsec-quickstart.sh
 | CVE 厂商字典 | CrawlCveVendors | cvevendors |
 
 所有接口均真实抓取 cxsecurity.com（非 mock）。详细用法进入对应 reference 文档。
+
+## 接口覆盖审计（2026-07-18）
+
+经 robots.txt + 首页导航 + 站点地图全量探查，cxsecurity.com 的结构化数据接口已 100% 覆盖。
+robots.txt 中的 `*pl` 路径（/bugspl/、/trickspl/ 等）为波兰语本地化镜像，数据与英文版完全相同，不重复封装；
+`/cverss/fullmap/` 已废弃（返回 DEPRECATED）；`/search/author/` 作者搜索不稳定（IDS 拦截），但 `/author/{id}/` 作者档案接口本身可用且已封装。
+审计明细见 `docs/superpowers/plans/2026-07-18-interface-audit.md`。
+
+## 反爬虫隐蔽性
+
+HTTP 客户端默认启用隐蔽性设计，避免被 cxsecurity.com IDS 识别为 bot：
+- **浏览器指纹池**：7 个真实浏览器 profile（Chrome/Firefox/Edge/Safari，2024-2025 版本），每个 Client 实例固定一条，含匹配的 Sec-Ch-Ua/Platform
+- **完整指纹头**：UA + Accept + Accept-Language + Sec-Fetch-* + Upgrade-Insecure-Requests + Referer
+- **Cookie Jar**：内存会话保持，多次请求像同一浏览器会话
+- **请求抖动**：`WithJitter(min,max)` 显式开启随机延迟模拟人类节奏（NewCrawler 默认 2-5s）
+
+Accept-Encoding 交由 Go net/http Transport 自动协商 gzip 并透明解压（不手动设置，否则 Transport 不解压导致拿到压缩乱码）。

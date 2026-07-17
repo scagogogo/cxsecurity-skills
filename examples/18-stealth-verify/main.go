@@ -44,7 +44,8 @@ func main() {
 	}
 
 	fmt.Println("=== 隐蔽性配置验收（UA 轮换 + 完整浏览器头 + 2-5s 抖动 + Cookie Jar）===")
-	fmt.Println("连续访问 5 个端点，观察是否被 IDS 拦截：\n")
+	fmt.Println("连续访问 5 个端点，观察是否被 IDS 拦截：")
+	fmt.Println()
 
 	pass, blocked := 0, 0
 	for _, ep := range endpoints {

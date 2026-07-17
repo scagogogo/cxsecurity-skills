@@ -60,19 +60,37 @@ bash skills/cxsecurity/scripts/cxsec-quickstart.sh
 
 所有接口均真实抓取 cxsecurity.com（非 mock）。详细用法进入对应 reference 文档。
 
+## 隐蔽性配置（反爬规避）
+
+HTTP 客户端默认启用隐蔽性，降低被 cxsecurity.com IDS 反爬虫识别的概率：
+
+| 特性 | 默认值 | 说明 |
+|------|--------|------|
+| 浏览器 UA 轮换 | 启用 | 每个 Client 实例从 7 个真实浏览器指纹（Chrome/Firefox/Edge/Safari 现行版）随机选定一个，生命周期内固定 |
+| 完整浏览器请求头 | 启用 | Accept/Accept-Language/Sec-Ch-Ua/Sec-Fetch-*/Upgrade-Insecure-Requests，Accept-Encoding 交由 Transport 自动协商 |
+| 请求抖动 | 2-5s（仅 NewCrawler） | 每次请求前随机延迟，模拟人类节奏，规避频率型 IDS；NewClient 默认关闭 |
+| Cookie Jar | 启用 | 内存会话保持，多次请求像同一浏览器会话 |
+| Referer | baseURL | 模拟站内导航 |
+| 自定义头覆盖 | WithHeader | 优先级最高，可覆盖任意指纹头 |
+
+调整方式（函数式选项）:
+```go
+// 默认（推荐）：NewCrawler 自带 2-5s 抖动
+c := crawler.NewCrawler()
+
+// 关闭抖动（高速场景/测试）
+c := crawler.NewCrawler(crawler.WithClientOptions(crawler.WithJitter(0, 0)))
+
+// 自定义抖动范围
+c := crawler.NewCrawler(crawler.WithClientOptions(crawler.WithJitter(10*time.Second, 20*time.Second)))
+
+// 自定义 UA（覆盖指纹）
+c := crawler.NewCrawler(crawler.WithClientOptions(crawler.WithHeader("User-Agent", "MyAgent/1.0")))
+```
+
 ## 接口覆盖审计（2026-07-18）
 
 经 robots.txt + 首页导航 + 站点地图全量探查，cxsecurity.com 的结构化数据接口已 100% 覆盖。
 robots.txt 中的 `*pl` 路径（/bugspl/、/trickspl/ 等）为波兰语本地化镜像，数据与英文版完全相同，不重复封装；
 `/cverss/fullmap/` 已废弃（返回 DEPRECATED）；`/search/author/` 作者搜索不稳定（IDS 拦截），但 `/author/{id}/` 作者档案接口本身可用且已封装。
 审计明细见 `docs/superpowers/plans/2026-07-18-interface-audit.md`。
-
-## 反爬虫隐蔽性
-
-HTTP 客户端默认启用隐蔽性设计，避免被 cxsecurity.com IDS 识别为 bot：
-- **浏览器指纹池**：7 个真实浏览器 profile（Chrome/Firefox/Edge/Safari，2024-2025 版本），每个 Client 实例固定一条，含匹配的 Sec-Ch-Ua/Platform
-- **完整指纹头**：UA + Accept + Accept-Language + Sec-Fetch-* + Upgrade-Insecure-Requests + Referer
-- **Cookie Jar**：内存会话保持，多次请求像同一浏览器会话
-- **请求抖动**：`WithJitter(min,max)` 显式开启随机延迟模拟人类节奏（NewCrawler 默认 2-5s）
-
-Accept-Encoding 交由 Go net/http Transport 自动协商 gzip 并透明解压（不手动设置，否则 Transport 不解压导致拿到压缩乱码）。

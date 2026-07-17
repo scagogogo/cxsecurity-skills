@@ -8,7 +8,7 @@ import "github.com/scagogogo/cxsecurity-skills/pkg/crawler"
 c := crawler.NewCrawler()
 ```
 
-## API 清单（13 个，均真实抓取）
+## API 清单（14 个，均真实抓取）
 
 ### CrawlCategory
 按分类爬取漏洞列表。

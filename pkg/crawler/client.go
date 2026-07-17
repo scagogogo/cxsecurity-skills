@@ -240,9 +240,11 @@ func NewClient(options ...ClientOption) *Client {
 		maxRetries: 3,
 		retryDelay: 500 * time.Millisecond,
 		rand:       newSeededRand(),
-		jitterMin:  2 * time.Second,
-		jitterMax:  5 * time.Second,
-		cookieJar:  jar,
+		// 抖动默认关闭：零成本隐蔽性头（UA/Sec-Ch-Ua/Cookie Jar/Referer）默认启用，
+		// 但频率控制（抖动）会拖慢测试，故仅真实爬虫通过 WithJitter 显式开启
+		jitterMin: 0,
+		jitterMax: 0,
+		cookieJar: jar,
 	}
 	// 选定本实例固定的浏览器指纹
 	c.profile = pickBrowserProfile(c.rand)

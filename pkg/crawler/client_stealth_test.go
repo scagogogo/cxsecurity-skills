@@ -19,8 +19,8 @@ func TestNewClient_DefaultStealthEnabled(t *testing.T) {
 	if c.client.Jar == nil {
 		t.Error("http.Client 未挂载 Cookie Jar")
 	}
-	if c.jitterMin != 2*time.Second || c.jitterMax != 5*time.Second {
-		t.Errorf("默认抖动范围错误: min=%v max=%v，期望 2s/5s", c.jitterMin, c.jitterMax)
+	if c.jitterMin != 0 || c.jitterMax != 0 {
+		t.Errorf("默认抖动范围应为 0（关闭），实际: min=%v max=%v", c.jitterMin, c.jitterMax)
 	}
 }
 

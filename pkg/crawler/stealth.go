@@ -80,7 +80,9 @@ func (p browserProfile) applyBrowserHeaders(req *http.Request, referer string) {
 	req.Header.Set("User-Agent", p.UserAgent)
 	req.Header.Set("Accept", "text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,image/apng,*/*;q=0.8,application/signed-exchange;v=b3;q=0.7")
 	req.Header.Set("Accept-Language", p.AcceptLang)
-	req.Header.Set("Accept-Encoding", "gzip, deflate, br")
+	// 不设置 Accept-Encoding：让 Go net/http Transport 自动协商 gzip
+	// Transport 会自动添加 Accept-Encoding: gzip 并透明解压响应体
+	// 若手动设置 Accept-Encoding，Transport 会认为用户自行处理压缩，返回压缩字节
 	req.Header.Set("Upgrade-Insecure-Requests", "1")
 	req.Header.Set("Sec-Fetch-Dest", "document")
 	req.Header.Set("Sec-Fetch-Mode", "navigate")

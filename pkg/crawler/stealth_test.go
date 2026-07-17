@@ -68,7 +68,7 @@ func TestApplyBrowserHeaders_Complete(t *testing.T) {
 	p.applyBrowserHeaders(req, "https://example.com/prev")
 
 	required := []string{
-		"User-Agent", "Accept", "Accept-Language", "Accept-Encoding",
+		"User-Agent", "Accept", "Accept-Language",
 		"Upgrade-Insecure-Requests", "Sec-Fetch-Dest", "Sec-Fetch-Mode",
 		"Sec-Fetch-Site", "Sec-Fetch-User", "Sec-Ch-Ua", "Sec-Ch-Ua-Mobile",
 		"Sec-Ch-Ua-Platform", "Referer",
@@ -77,6 +77,11 @@ func TestApplyBrowserHeaders_Complete(t *testing.T) {
 		if req.Header.Get(h) == "" {
 			t.Errorf("缺失请求头: %s", h)
 		}
+	}
+	// Accept-Encoding 必须不手动设置：交由 net/http Transport 自动协商 gzip 并透明解压
+	// 手动设置会导致 Transport 认为用户自行处理压缩，返回未解压的压缩字节
+	if req.Header.Get("Accept-Encoding") != "" {
+		t.Errorf("Accept-Encoding 不应手动设置（交由 Transport 自动处理）: %s", req.Header.Get("Accept-Encoding"))
 	}
 	if req.Header.Get("User-Agent") != "Mozilla/5.0 TestUA" {
 		t.Errorf("User-Agent 注入错误: %s", req.Header.Get("User-Agent"))

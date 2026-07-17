@@ -92,5 +92,25 @@ page, err := c.CrawlCveVendors("A", "out.json")
 ```
 返回 `*model.DictPage`。
 
+## 隐蔽性与反爬选项
+
+`NewCrawler()` 默认启用隐蔽性：UA 轮换（7 个真实浏览器现行版指纹）、完整浏览器请求头、内存 Cookie Jar、2-5s 请求抖动。`NewClient()` 默认关闭抖动（仅启用头部隐蔽性），适合测试与高速场景。
+
+```go
+// 默认（推荐）：NewCrawler 自带 2-5s 抖动 + 全部隐蔽头
+c := crawler.NewCrawler()
+
+// 关闭抖动（测试/高速场景）
+c := crawler.NewCrawler(crawler.WithClientOptions(crawler.WithJitter(0, 0)))
+
+// 自定义抖动范围
+c := crawler.NewCrawler(crawler.WithClientOptions(crawler.WithJitter(10*time.Second, 20*time.Second)))
+
+// 覆盖单个头（优先级高于指纹）
+c := crawler.NewCrawler(crawler.WithClientOptions(crawler.WithHeader("User-Agent", "Custom/1.0")))
+```
+
+`WithJitter(min, max time.Duration)`：设置请求前随机延迟范围，`0,0` 关闭。`WithHeader(key, value)`：覆盖任意请求头（含 User-Agent）。
+
 ## 模型位置
 所有模型在 `pkg/model/`：`vulnerability.go`、`cve_detail.go`、`author.go`、`ranking.go`、`rss.go`、`cvemap.go`、`dict.go`。

@@ -400,3 +400,18 @@ func (c *Client) doRequest(path string) (string, error) {
 
 	return string(bodyBytes), nil
 }
+
+// DumpHeaders 返回当前 Client 实例浏览器指纹会注入到导航请求的完整头列表，供调试与隐蔽性审计。
+// 返回的 map key 为头名（canonical 形式），value 为头值；不发起任何网络请求。
+// 通过模拟一个站内导航请求（带 referer）抓取 applyBrowserHeaders 的全部产物。
+func (c *Client) DumpHeaders() map[string]string {
+	req, _ := http.NewRequest("GET", c.baseURL+"/", nil)
+	c.profile.applyBrowserHeaders(req, c.baseURL+"/")
+	out := make(map[string]string, len(req.Header))
+	for k, vs := range req.Header {
+		if len(vs) > 0 {
+			out[k] = vs[0]
+		}
+	}
+	return out
+}

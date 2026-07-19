@@ -6,7 +6,6 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
-	"time"
 
 	"github.com/PuerkitoBio/goquery"
 
@@ -60,10 +59,10 @@ func WithCustomParser(parser HTMLParser) CrawlerOption {
 //   - *Crawler: 返回配置好的爬虫实例
 func NewCrawler(options ...CrawlerOption) *Crawler {
 	// 创建默认配置的爬虫
-	// 真实爬取场景默认启用 2-5s 请求抖动，规避 cxsecurity.com 频率型 IDS
-	// 测试或高速场景可用 WithClientOptions(WithJitter(0,0)) 关闭
+	// 默认使用 StealthClient：UA 轮换 + 完整头 + TLS/JA3 指纹 + Header 顺序 + Cookie 预热 + 退避重试 + 2-5s 抖动
+	// 测试或高速场景可用 WithClientOptions(WithJitter(0,0)) 退回旧 Client 并关闭抖动
 	crawler := &Crawler{
-		client: NewClient(WithJitter(2*time.Second, 5*time.Second)),
+		client: NewStealthClient(),
 		parser: NewParser(),
 	}
 

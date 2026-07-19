@@ -67,7 +67,10 @@ HTTP 客户端默认启用隐蔽性，降低被 cxsecurity.com IDS 反爬虫识�
 | 特性 | 默认值 | 说明 |
 |------|--------|------|
 | 浏览器 UA 轮换 | 启用 | 每个 Client 实例从 7 个真实浏览器指纹（Chrome/Firefox/Edge/Safari 现行版）随机选定一个，生命周期内固定 |
-| 完整浏览器请求头 | 启用 | Accept/Accept-Language/Sec-Ch-Ua/Sec-Fetch-*/Upgrade-Insecure-Requests，Accept-Encoding 交由 Transport 自动协商 |
+| 完整浏览器请求头 | 启用 | Accept/Accept-Language/Sec-Ch-Ua/Sec-Ch-Ua-Full-Version-List/Sec-Fetch-*/Upgrade-Insecure-Requests/Priority，Accept-Encoding 交由 Transport 自动协商 |
+| Accept-Language 多样化 | 启用 | 7 个 profile 覆盖 en-US/en-GB/de/fr/zh-CN/ja 等真实语言分布，降低语言指纹集中度 |
+| 初始 Cookie 注入 | 启用 | 首请求注入模拟 PHPSESSID，使请求不像"无 cookie 全新爬虫"；后续请求由 Cookie Jar 接管真实 Set-Cookie 回写 |
+| Sec-Fetch-Site 同源判定 | 启用 | 有 Referer 时设 same-origin（站内导航），无 Referer 时设 none（直接访问），贴近 Chrome 真实行为 |
 | 请求抖动 | 2-5s（仅 NewCrawler） | 每次请求前随机延迟，模拟人类节奏，规避频率型 IDS；NewClient 默认关闭 |
 | Cookie Jar | 启用 | 内存会话保持，多次请求像同一浏览器会话 |
 | Referer | baseURL | 模拟站内导航 |

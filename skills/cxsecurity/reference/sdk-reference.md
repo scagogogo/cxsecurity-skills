@@ -94,7 +94,7 @@ page, err := c.CrawlCveVendors("A", "out.json")
 
 ## 隐蔽性与反爬选项
 
-`NewCrawler()` 默认启用隐蔽性：UA 轮换（7 个真实浏览器现行版指纹）、完整浏览器请求头、内存 Cookie Jar、2-5s 请求抖动。`NewClient()` 默认关闭抖动（仅启用头部隐蔽性），适合测试与高速场景。
+`NewCrawler()` 默认启用隐蔽性：UA 轮换（7 个真实浏览器现行版指纹，含完整 Client Hints 与多语言 Accept-Language）、完整浏览器请求头（含 Sec-Ch-Ua-Full-Version-List、Priority、Sec-Fetch-Site 同源判定）、初始 Cookie 注入（首请求模拟 PHPSESSID，后续由 Cookie Jar 接管）、内存 Cookie Jar、2-5s 请求抖动。`NewClient()` 默认关闭抖动（仅启用头部隐蔽性），适合测试与高速场景。
 
 ```go
 // 默认（推荐）：NewCrawler 自带 2-5s 抖动 + 全部隐蔽头
@@ -111,6 +111,19 @@ c := crawler.NewCrawler(crawler.WithClientOptions(crawler.WithHeader("User-Agent
 ```
 
 `WithJitter(min, max time.Duration)`：设置请求前随机延迟范围，`0,0` 关闭。`WithHeader(key, value)`：覆盖任意请求头（含 User-Agent）。
+
+## 隐蔽性审计
+
+`Client.DumpHeaders()` 返回当前实例浏览器指纹会注入到导航请求的完整头 map（不发网络请求），用于核对 Client Hints / Priority / Sec-Fetch-Site / 初始 Cookie 是否符合预期：
+
+```go
+c := crawler.NewClient()
+for k, v := range c.DumpHeaders() {
+    fmt.Printf("%s: %s\n", k, v)
+}
+```
+
+完整审计示例见 `examples/19-fingerprint-dump/`，对照 Chrome 120+ 真实导航请求逐项核对。
 
 ## 模型位置
 所有模型在 `pkg/model/`：`vulnerability.go`、`cve_detail.go`、`author.go`、`ranking.go`、`rss.go`、`cvemap.go`、`dict.go`。

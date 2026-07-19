@@ -9,7 +9,8 @@ import (
 )
 
 // 隐蔽性客户端验收示例
-// 验证 StealthClient（TLS 指纹 + Header 顺序 + Cookie 预热 + 退避 + IDS 识别）能突破 cxsecurity.com IDS
+// 验证 StealthClient（完整浏览器头 + Header 顺序 + Cookie 预热 + 退避 + IDS 识别）能突破 cxsecurity.com IDS
+// 注：utls TLS/JA3 指纹因 cxsecurity 强制 HTTP/2 暂未在请求路径启用，见 sdk-reference.md 说明
 // 运行: go run examples/18-stealth-verify/main.go
 func main() {
 	// 默认 StealthClient，全套隐蔽层启用（NewCrawler 默认即此实现）
@@ -41,7 +42,7 @@ func main() {
 		}},
 	}
 
-	fmt.Println("=== StealthClient 验收（TLS/JA3 + Header 顺序 + Cookie 预热 + 退避 + IDS 识别）===")
+	fmt.Println("=== StealthClient 验收（完整浏览器头 + Header 顺序 + Cookie 预热 + 退避 + IDS 识别）===")
 	fmt.Println("连续访问 5 个端点，观察是否被 IDS 拦截：")
 	fmt.Println()
 

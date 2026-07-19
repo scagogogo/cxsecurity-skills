@@ -75,7 +75,7 @@ HTTP 客户端默认启用隐蔽性，降低被 cxsecurity.com IDS 反爬虫识�
 | Cookie Jar | 启用 | 内存会话保持，多次请求像同一浏览器会话 |
 | Referer | baseURL | 模拟站内导航 |
 | 自定义头覆盖 | WithHeader | 优先级最高，可覆盖任意指纹头 |
-| TLS/JA3 指纹 | 启用 | utls 伪装 ClientHello，每个 profile 绑定对应浏览器指纹（Chrome/Firefox/Safari），与 UA 自洽 |
+| TLS/JA3 指纹 | 部分 | 每个 profile 绑定 utls ClientHelloID（Chrome/Firefox/Safari），与 UA 自洽；utls 与 HTTP/2 存在兼容限制（cxsecurity 强制 h2，utls UConn 不被标准库 http2 识别），当前 Transport 暂用标准库 crypto/tls 保证 h2 可用，utls 指纹映射保留待启用 |
 | Header 顺序 | 启用 | headerOrderTripper 按 Chrome 真实顺序序列化请求头，规避 map 无序指纹 |
 | Cookie 预热 | 启用 | 首请求前真实访问首页拿 Set-Cookie，取代硬编码 PHPSESSID 种子 |
 | 指数退避重试 | 启用 | 5xx/网络错误指数退避+抖动重试；IDS 拦截页不重试（退避无效） |

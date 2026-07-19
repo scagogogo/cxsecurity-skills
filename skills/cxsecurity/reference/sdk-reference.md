@@ -116,8 +116,8 @@ c := crawler.NewCrawler(crawler.WithClientOptions(crawler.WithHeader("User-Agent
 
 `NewCrawler()` 默认构造 `StealthClient` 作为请求层，整合以下隐蔽维度：
 
-- **TLS/JA3 指纹**：utls 按 profile 绑定 Chrome_120 / Firefox_120 / IOS_14 的 ClientHello
-- **Header 顺序**：headerOrderTripper 按真实浏览器顺序序列化请求头
+- **TLS/JA3 指纹（受限）**：每个 profile 绑定 utls ClientHelloID（Chrome_120 / Firefox_120 / IOS_14）。因 cxsecurity.com 强制 HTTP/2 而 utls 的 `*UConn` 不被标准库 http2 升级识别，当前 Transport 暂用标准库 `crypto/tls`（保留 h2 兼容），utls 指纹映射已就绪但未在请求路径启用，待引入 http2 transport 后激活
+- **Header 顺序**：headerOrderTripper 按真实浏览器顺序重建请求头 map（注：标准库序列化按 canonical key 排序，map 内顺序对中间件/httptrace 可见）
 - **Cookie 预热**：首请求前访问首页拿真实 Set-Cookie
 - **指数退避**：5xx 与网络错误退避重试，IDS 拦截页不重试
 - **IDS 识别**：命中 `/ids/block/` 或 Security check 拦截页即报错

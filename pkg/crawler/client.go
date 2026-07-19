@@ -354,20 +354,27 @@ func (c *Client) GetPage(path string) (string, error) {
 // 2. 4xx错误会返回错误页面内容
 // 3. 重定向会自动处理
 func (c *Client) doRequest(path string) (string, error) {
-	url := c.baseURL + path
+	requestURL := c.baseURL + path
 
 	// 请求前抖动，模拟人类浏览节奏，规避频率型 IDS（测试或关闭场景 min/max=0 立即返回）
 	jitterSleep(c.rand, c.jitterMin, c.jitterMax)
 
-	req, err := http.NewRequest("GET", url, nil)
+	req, err := http.NewRequest("GET", requestURL, nil)
 	if err != nil {
 		return "", err
 	}
 
-	// 注入实例固定的浏览器指纹头（UA + Sec-Ch-Ua + Sec-Fetch-* 等）
+	// 注入实例固定的浏览器指纹头（UA + Sec-Ch-Ua + Sec-Fetch-* + 完整 Client Hints + Priority + 初始 Cookie）
 	// 与 NewClient 选定的 profile 一致，使同会话多次请求像同一真实浏览器
 	referer := c.baseURL + "/"
 	c.profile.applyBrowserHeaders(req, referer)
+
+	// 初始 Cookie 协同：applyBrowserHeaders 注入了模拟种子 Cookie，但若 Cookie Jar 中已有本域名真实 cookie
+	// （首请求后由服务器 Set-Cookie 填充），则清除手动 Cookie 头，让 Transport 用 Jar 中真实回写的 cookie
+	// 避免手动 Cookie 头长期覆盖 Jar，导致会话 cookie 失效
+	if u, perr := url.Parse(c.baseURL); perr == nil && len(c.cookieJar.Cookies(u)) > 0 {
+		req.Header.Del("Cookie")
+	}
 
 	// 设置自定义请求头（覆盖指纹头，供调用方精细控制）
 	for key, value := range c.customHeaders {

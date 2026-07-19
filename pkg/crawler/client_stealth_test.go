@@ -26,10 +26,11 @@ func TestNewClient_DefaultStealthEnabled(t *testing.T) {
 
 func TestNewClient_ProfileFixedAcrossInstance(t *testing.T) {
 	// 同一实例多次取 profile 应相同（生命周期内固定）
+	// browserProfile 含 slice 字段不可直接 !=，按 UA 比对
 	c := NewClient()
-	first := c.profile
+	firstUA := c.profile.UserAgent
 	for i := 0; i < 10; i++ {
-		if c.profile != first {
+		if c.profile.UserAgent != firstUA {
 			t.Fatal("同一 Client 实例的 profile 不应变化")
 		}
 	}

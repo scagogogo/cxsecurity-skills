@@ -38,10 +38,10 @@ func TestDetectIDSBlock_NilResp(t *testing.T) {
 	}
 }
 
-func TestDetectIDSBlock_NilRequestNoPanic(t *testing.T) {
-	// resp 非 nil 但 Request 为 nil（防御性），不应 panic
+func TestDetectIDSBlock_NilRequestSafe(t *testing.T) {
+	// resp.Request 为 nil 时不 panic
 	resp := &http.Response{Request: nil}
 	if detectIDSBlock(resp, nil) {
-		t.Error("Request 为 nil 的空响应不应误判为 IDS 拦截")
+		t.Error("nil Request 不应误判")
 	}
 }

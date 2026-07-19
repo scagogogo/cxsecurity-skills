@@ -80,3 +80,34 @@ func TestStealthClient_DumpHeaders(t *testing.T) {
 		t.Errorf("带 referer 时 Sec-Fetch-Site 应为 same-origin，实际: %s", h["Sec-Fetch-Site"])
 	}
 }
+
+func TestStealthClient_GetPage_RetriesOn5xx(t *testing.T) {
+	calls := 0
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		calls++
+		if calls < 2 {
+			w.WriteHeader(503)
+			return
+		}
+		w.WriteHeader(200)
+		_, _ = w.Write([]byte(strings.Repeat("x", 58000)))
+	}))
+	defer srv.Close()
+	s := NewStealthClient()
+	s.baseURL = srv.URL
+	s.warmed = true
+	s.jitterMin, s.jitterMax = 0, 0
+	// 加速退避，避免测试慢
+	s.backoff = newBackoffPolicy(3, 1, 1, nil)
+
+	content, err := s.GetPage("/wlb/")
+	if err != nil {
+		t.Fatalf("5xx 后重试应最终成功: %v", err)
+	}
+	if len(content) != 58000 {
+		t.Errorf("响应体长度错误: %d", len(content))
+	}
+	if calls < 2 {
+		t.Errorf("应至少重试一次，实际调用 %d 次", calls)
+	}
+}

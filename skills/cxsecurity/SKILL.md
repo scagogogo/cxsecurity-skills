@@ -75,6 +75,13 @@ HTTP 客户端默认启用隐蔽性，降低被 cxsecurity.com IDS 反爬虫识�
 | Cookie Jar | 启用 | 内存会话保持，多次请求像同一浏览器会话 |
 | Referer | baseURL | 模拟站内导航 |
 | 自定义头覆盖 | WithHeader | 优先级最高，可覆盖任意指纹头 |
+| TLS/JA3 指纹 | 启用 | utls 伪装 ClientHello，每个 profile 绑定对应浏览器指纹（Chrome/Firefox/Safari），与 UA 自洽 |
+| Header 顺序 | 启用 | headerOrderTripper 按 Chrome 真实顺序序列化请求头，规避 map 无序指纹 |
+| Cookie 预热 | 启用 | 首请求前真实访问首页拿 Set-Cookie，取代硬编码 PHPSESSID 种子 |
+| 指数退避重试 | 启用 | 5xx/网络错误指数退避+抖动重试；IDS 拦截页不重试（退避无效） |
+| IDS 拦截识别 | 启用 | 识别 302→/ids/block/ 与 Security check 拦截页，命中即报错让上层降速 |
+
+`NewCrawler()` 默认使用 `StealthClient`（全部隐蔽层启用）；如需退回轻量实现可用 `WithClientOptions(WithJitter(0,0))` 指定旧 `Client`。
 
 调整方式（函数式选项）:
 ```go

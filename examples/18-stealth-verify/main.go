@@ -9,14 +9,12 @@ import (
 )
 
 // 隐蔽性客户端验收示例
-// 验证改造后的客户端能以更低概率被 IDS 拦截，连续访问多个端点
+// 验证 StealthClient（TLS 指纹 + Header 顺序 + Cookie 预热 + 退避 + IDS 识别）能突破 cxsecurity.com IDS
 // 运行: go run examples/18-stealth-verify/main.go
 func main() {
-	// 使用默认隐蔽配置（NewCrawler 默认带 UA 轮换 + 完整头 + 2-5s 抖动 + Cookie Jar）
+	// 默认 StealthClient，全套隐蔽层启用（NewCrawler 默认即此实现）
 	c := crawler.NewCrawler()
 
-	// 连续访问 5 个不同端点，验证不被 IDS 拦截
-	// IDS 拦截特征：返回 676 字节 "Security check" 页或 302 到 /ids/block/
 	endpoints := []struct {
 		name string
 		fn   func() (int, error)
@@ -43,7 +41,7 @@ func main() {
 		}},
 	}
 
-	fmt.Println("=== 隐蔽性配置验收（UA 轮换 + 完整浏览器头 + 2-5s 抖动 + Cookie Jar）===")
+	fmt.Println("=== StealthClient 验收（TLS/JA3 + Header 顺序 + Cookie 预热 + 退避 + IDS 识别）===")
 	fmt.Println("连续访问 5 个端点，观察是否被 IDS 拦截：")
 	fmt.Println()
 
@@ -52,7 +50,7 @@ func main() {
 		n, err := ep.fn()
 		if err != nil {
 			msg := err.Error()
-			if strings.Contains(msg, "Security check") || strings.Contains(msg, "ids/block") || strings.Contains(msg, "recaptcha") {
+			if strings.Contains(msg, "IDS") || strings.Contains(msg, "ids/block") || strings.Contains(msg, "recaptcha") || strings.Contains(msg, "Security check") {
 				fmt.Printf("🚫 %-26s 被 IDS 拦截\n", ep.name)
 			} else {
 				fmt.Printf("❌ %-26s 错误: %v\n", ep.name, err)
@@ -71,7 +69,7 @@ func main() {
 
 	fmt.Printf("\n========== 汇总 ==========\n通过 %d / 拦截或失败 %d / 共 %d\n", pass, blocked, pass+blocked)
 	if blocked > 0 {
-		fmt.Println("\n注：若仍有拦截，可调大抖动范围 WithClientOptions(WithJitter(10s, 20s)) 或降低请求频率")
+		fmt.Println("\n注：若仍有拦截，可调大抖动 WithStealthJitter(10s, 20s) 或降低请求频率")
 		os.Exit(1)
 	}
 }

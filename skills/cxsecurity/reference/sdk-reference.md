@@ -112,6 +112,19 @@ c := crawler.NewCrawler(crawler.WithClientOptions(crawler.WithHeader("User-Agent
 
 `WithJitter(min, max time.Duration)`：设置请求前随机延迟范围，`0,0` 关闭。`WithHeader(key, value)`：覆盖任意请求头（含 User-Agent）。
 
+### StealthClient（专门隐蔽客户端，NewCrawler 默认）
+
+`NewCrawler()` 默认构造 `StealthClient` 作为请求层，整合以下隐蔽维度：
+
+- **TLS/JA3 指纹**：utls 按 profile 绑定 Chrome_120 / Firefox_120 / IOS_14 的 ClientHello
+- **Header 顺序**：headerOrderTripper 按真实浏览器顺序序列化请求头
+- **Cookie 预热**：首请求前访问首页拿真实 Set-Cookie
+- **指数退避**：5xx 与网络错误退避重试，IDS 拦截页不重试
+- **IDS 识别**：命中 `/ids/block/` 或 Security check 拦截页即报错
+
+选项：`WithStealthJitter(min, max)` 调抖动，`WithStealthHeader(key, value)` 覆盖单头。
+退回轻量实现：`crawler.NewCrawler(crawler.WithClientOptions(crawler.WithJitter(0,0)))` 使用旧 `Client`。
+
 ## 隐蔽性审计
 
 `Client.DumpHeaders()` 返回当前实例浏览器指纹会注入到导航请求的完整头 map（不发网络请求），用于核对 Client Hints / Priority / Sec-Fetch-Site / 初始 Cookie 是否符合预期：

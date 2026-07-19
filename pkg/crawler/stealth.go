@@ -19,6 +19,7 @@ var userAgentPool = []browserProfile{
 		Platform:               `"Windows"`,
 		AcceptLang:             "en-US,en;q=0.9",
 		InitCookies:            []string{"PHPSESSID=3f9a7c2e1b8d4a6f0c5e2b7a9d3f1c8e"},
+		TLSProfile:             "HelloChrome_120",
 	},
 	{
 		UserAgent:              "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36",
@@ -27,6 +28,7 @@ var userAgentPool = []browserProfile{
 		Platform:               `"macOS"`,
 		AcceptLang:             "en-GB,en;q=0.9",
 		InitCookies:            []string{"PHPSESSID=7b1d4e8a0c6f2b9d3a5e7c1f8b0d4e6a"},
+		TLSProfile:             "HelloChrome_120",
 	},
 	{
 		UserAgent:              "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36",
@@ -35,6 +37,7 @@ var userAgentPool = []browserProfile{
 		Platform:               `"Linux"`,
 		AcceptLang:             "en-US,en;q=0.9,de;q=0.8",
 		InitCookies:            []string{"PHPSESSID=9c2e5a8d1b4f0c7e3a6b9d2f5c8e1a7b"},
+		TLSProfile:             "HelloChrome_120",
 	},
 	{
 		UserAgent:   "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:127.0) Gecko/20100101 Firefox/127.0",
@@ -42,6 +45,7 @@ var userAgentPool = []browserProfile{
 		Platform:    `"Windows"`,
 		AcceptLang:  "en-US,en;q=0.9,fr;q=0.8",
 		InitCookies: []string{"PHPSESSID=4d8b1f7c0a3e5b9d2c6f1a8e4b7d0c3f"},
+		TLSProfile:  "HelloFirefox_120",
 	},
 	{
 		UserAgent:   "Mozilla/5.0 (Macintosh; Intel Mac OS X 14.4; rv:127.0) Gecko/20100101 Firefox/127.0",
@@ -49,6 +53,7 @@ var userAgentPool = []browserProfile{
 		Platform:    `"macOS"`,
 		AcceptLang:  "zh-CN,zh;q=0.9,en;q=0.8",
 		InitCookies: []string{"PHPSESSID=2a7e5b9d0c4f1a8e3b6c9d2f5a8b1e7c"},
+		TLSProfile:  "HelloFirefox_120",
 	},
 	{
 		UserAgent:              "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36 Edg/126.0.0.0",
@@ -57,6 +62,7 @@ var userAgentPool = []browserProfile{
 		Platform:               `"Windows"`,
 		AcceptLang:             "en-US,en;q=0.9",
 		InitCookies:            []string{"PHPSESSID=6b3f9d2c1a8e5b7c0d4f3a9b2e6c1d8a"},
+		TLSProfile:             "HelloChrome_120",
 	},
 	{
 		UserAgent:   "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.4 Safari/605.1.15",
@@ -64,6 +70,7 @@ var userAgentPool = []browserProfile{
 		Platform:    `"macOS"`,
 		AcceptLang:  "en-US,en;q=0.9,ja;q=0.8",
 		InitCookies: []string{"PHPSESSID=8e1b4c7a0d2f5b9c3a6e8b1d4f7c0a9e"},
+		TLSProfile:  "HelloIOS_14",
 	},
 }
 
@@ -82,6 +89,10 @@ type browserProfile struct {
 	// 使首请求不像"无 cookie 的全新爬虫"，后续请求由 Cookie Jar 接管真实回写
 	// 每个元素格式: "name=value"
 	InitCookies []string
+	// TLSProfile 指定该 profile 对应的 utls ClientHello 指纹 ID
+	// Chromium 内核（Chrome/Edge）用 HelloChrome_120，Firefox 用 HelloFirefox_120，Safari 用 HelloIOS_14
+	// 与 UA 声明的浏览器一致，避免 TLS 层与 HTTP 层指纹矛盾
+	TLSProfile string
 }
 
 // pickBrowserProfile 从 UA 池随机选定一个浏览器指纹

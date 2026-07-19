@@ -26,6 +26,10 @@ func TestUserAgentPool_NonEmptyAndModern(t *testing.T) {
 		if !ok {
 			t.Errorf("第 %d 个 UA 非主流浏览器: %s", i, p.UserAgent)
 		}
+		// 每个 profile 必须绑定 TLS 指纹，避免 TLS 层与 HTTP 层指纹矛盾
+		if p.TLSProfile == "" {
+			t.Errorf("第 %d 个 profile 缺少 TLSProfile 绑定", i)
+		}
 	}
 }
 

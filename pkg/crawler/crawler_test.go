@@ -2,6 +2,7 @@ package crawler
 
 import (
 	"encoding/json"
+	"errors"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -19,7 +20,10 @@ type mockClient struct {
 }
 
 func (m *mockClient) GetPage(path string) (string, error) {
-	return m.getPageFunc(path)
+	if m.getPageFunc != nil {
+		return m.getPageFunc(path)
+	}
+	return "", errors.New("mockClient: getPageFunc 未设置")
 }
 
 func (m *mockClient) GetBaseURL() string {
@@ -31,42 +35,72 @@ type mockParser struct {
 	parseListPageFunc                func(htmlContent string) (*model.VulnerabilityList, error)
 	parseCveDetailPageFunc           func(htmlContent string) (*model.CveDetail, error)
 	parseVulnerabilityDetailPageFunc func(htmlContent string) (*model.Vulnerability, error)
+	parseRankingPageFunc             func(htmlContent string) (*model.Ranking, error)
+	parseRssFeedFunc                 func(xmlContent string) (*model.RssFeed, error)
+	parseCveMapPageFunc              func(htmlContent string) (*model.CveMapList, error)
+	parseCweDictPageFunc             func(htmlContent string) (*model.CweDict, error)
+	parseDictPageFunc                func(htmlContent string, dictType string, letter string) (*model.DictPage, error)
+	parseCveSearchPageFunc           func(htmlContent string) (*model.CveSearchResult, error)
 }
 
 func (m *mockParser) ParseListPage(htmlContent string) (*model.VulnerabilityList, error) {
-	return m.parseListPageFunc(htmlContent)
+	if m.parseListPageFunc != nil {
+		return m.parseListPageFunc(htmlContent)
+	}
+	return &model.VulnerabilityList{}, nil
 }
 
 func (m *mockParser) ParseCveDetailPage(htmlContent string) (*model.CveDetail, error) {
-	return m.parseCveDetailPageFunc(htmlContent)
+	if m.parseCveDetailPageFunc != nil {
+		return m.parseCveDetailPageFunc(htmlContent)
+	}
+	return &model.CveDetail{}, nil
 }
 
 func (m *mockParser) ParseVulnerabilityDetailPage(htmlContent string) (*model.Vulnerability, error) {
-	return m.parseVulnerabilityDetailPageFunc(htmlContent)
+	if m.parseVulnerabilityDetailPageFunc != nil {
+		return m.parseVulnerabilityDetailPageFunc(htmlContent)
+	}
+	return &model.Vulnerability{}, nil
 }
 
 // ParseRankingPage 桩实现，满足扩展后的 HTMLParser 接口
 func (m *mockParser) ParseRankingPage(htmlContent string) (*model.Ranking, error) {
+	if m.parseRankingPageFunc != nil {
+		return m.parseRankingPageFunc(htmlContent)
+	}
 	return &model.Ranking{}, nil
 }
 
 // ParseRssFeed 桩实现，满足扩展后的 HTMLParser 接口
 func (m *mockParser) ParseRssFeed(xmlContent string) (*model.RssFeed, error) {
+	if m.parseRssFeedFunc != nil {
+		return m.parseRssFeedFunc(xmlContent)
+	}
 	return &model.RssFeed{}, nil
 }
 
 // ParseCveMapPage 桩实现，满足扩展后的 HTMLParser 接口
 func (m *mockParser) ParseCveMapPage(htmlContent string) (*model.CveMapList, error) {
+	if m.parseCveMapPageFunc != nil {
+		return m.parseCveMapPageFunc(htmlContent)
+	}
 	return &model.CveMapList{}, nil
 }
 
 // ParseCweDictPage 桩实现，满足扩展后的 HTMLParser 接口
 func (m *mockParser) ParseCweDictPage(htmlContent string) (*model.CweDict, error) {
+	if m.parseCweDictPageFunc != nil {
+		return m.parseCweDictPageFunc(htmlContent)
+	}
 	return &model.CweDict{}, nil
 }
 
 // ParseDictPage 桩实现，满足扩展后的 HTMLParser 接口
 func (m *mockParser) ParseDictPage(htmlContent string, dictType string, letter string) (*model.DictPage, error) {
+	if m.parseDictPageFunc != nil {
+		return m.parseDictPageFunc(htmlContent, dictType, letter)
+	}
 	return &model.DictPage{
 		Letter:  letter,
 		Type:    dictType,
@@ -76,6 +110,9 @@ func (m *mockParser) ParseDictPage(htmlContent string, dictType string, letter s
 
 // ParseCveSearchPage 桩实现，满足扩展后的 HTMLParser 接口
 func (m *mockParser) ParseCveSearchPage(htmlContent string) (*model.CveSearchResult, error) {
+	if m.parseCveSearchPageFunc != nil {
+		return m.parseCveSearchPageFunc(htmlContent)
+	}
 	return &model.CveSearchResult{
 		Items: []model.CveSearchItem{},
 	}, nil

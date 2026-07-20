@@ -21,6 +21,7 @@ type StealthClient struct {
 	httpClient    *http.Client
 	warmer        *cookieWarmer
 	backoff       backoffPolicy
+	cooldown      cooldownPolicy
 	customHeaders map[string]string
 	jitterMin     time.Duration
 	jitterMax     time.Duration
@@ -62,6 +63,7 @@ func NewStealthClient(options ...StealthClientOption) *StealthClient {
 		jitterMin: 2 * time.Second,
 		jitterMax: 5 * time.Second,
 		backoff:   newBackoffPolicy(3, 500*time.Millisecond, 10*time.Second, r),
+		cooldown:  newCooldownPolicy(3, 5*time.Minute, []time.Duration{30 * time.Second, 60 * time.Second, 120 * time.Second}, newSeededRand()),
 	}
 	s.httpClient = &http.Client{
 		Timeout:   30 * time.Second,
@@ -91,10 +93,14 @@ func NewStealthClient(options ...StealthClientOption) *StealthClient {
 // GetBaseURL 返回基础 URL
 func (s *StealthClient) GetBaseURL() string { return s.baseURL }
 
-// GetPage 获取页面：预热 Cookie → 抖动 → 组装头 → 发请求 → IDS 识别 → 退避重试 → 返回明文
+// GetPage 获取页面：预热 Cookie → 熔断检查 → 抖动 → 组装头 → 发请求 → IDS 命中冷却重试 → 5xx 退避重试 → 返回明文
 func (s *StealthClient) GetPage(path string) (string, error) {
 	if s.baseURL == "" {
 		return "", errors.New("baseURL 未设置")
+	}
+	// 熔断检查：连续 IDS 命中达阈值时拒绝请求
+	if !s.cooldown.Allow() {
+		return "", ErrCooldownCircuitOpen
 	}
 	// 首次请求前预热真实 Cookie（幂等）
 	if !s.warmed {
@@ -136,14 +142,23 @@ func (s *StealthClient) GetPage(path string) (string, error) {
 			lastErr = rerr
 			continue
 		}
-		// IDS 拦截：不重试，直接返回错误让上层降速
+		// IDS 拦截：记录命中，冷却后重试；连续命中达阈值熔断
 		if detectIDSBlock(resp, body) {
-			return "", errors.New("IDS 拦截: 请求被 cxsecurity.com 反爬虫拦截（Security check / /ids/block/）")
+			delay, cerr := s.cooldown.RecordHit()
+			if cerr != nil {
+				return "", errors.New("IDS 拦截且熔断: 连续命中达阈值，已进入冷却（" + delay.String() + "）")
+			}
+			// 冷却后重试本次请求（不计入 backoff attempt，单独 sleep）
+			lastErr = errors.New("IDS 拦截: 请求被 cxsecurity.com 反爬虫拦截，冷却 " + delay.String() + " 后重试")
+			time.Sleep(delay)
+			continue
 		}
 		if resp.StatusCode >= 500 {
 			lastErr = errors.New("服务器错误: " + resp.Status)
 			continue
 		}
+		// 成功：重置冷却计数
+		s.cooldown.RecordSuccess()
 		return string(body), nil
 	}
 	return "", lastErr

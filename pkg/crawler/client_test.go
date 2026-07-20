@@ -4,10 +4,21 @@ import (
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
+	"regexp"
 	"strings"
 	"testing"
 	"time"
 )
+
+// regexpMatch 包装 regexp.MatchString，供测试断言复用
+// pattern 为正则，s 为待匹配字符串，匹配返回 true
+func regexpMatch(s, pattern string) bool {
+	matched, err := regexp.MatchString(pattern, s)
+	if err != nil {
+		return false
+	}
+	return matched
+}
 
 func TestNewClient(t *testing.T) {
 	// 测试默认参数
@@ -411,9 +422,12 @@ func TestGetPageWithCustomHeaders(t *testing.T) {
 	}
 
 	// 验证Accept-Language
-	if acceptLanguage := headers["Accept-Language"]; acceptLanguage == "" {
+	// NewClient() 随机选定 profile，profile 池的 Accept-Language 含 en-US/en-GB/zh-CN 等
+	// 只断言非空且符合 BCP47 语言标签格式（xx 或 xx-XX 开头），不硬编码具体语言
+	acceptLanguage := headers["Accept-Language"]
+	if acceptLanguage == "" {
 		t.Error("请求中未设置Accept-Language")
-	} else if !strings.Contains(acceptLanguage, "en-US") {
+	} else if !regexpMatch(acceptLanguage, `^[a-z]{2}(-[A-Z]{2})?(;q=[0-9.]+)?(,[a-z]{2}(-[A-Z]{2})?(;q=[0-9.]+)?)*$`) {
 		t.Errorf("Accept-Language格式不正确: %s", acceptLanguage)
 	}
 

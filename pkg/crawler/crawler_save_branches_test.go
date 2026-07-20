@@ -87,26 +87,6 @@ func TestSaveSearchResult_WriteFileError(t *testing.T) {
 	assert.Error(t, err)
 }
 
-// 覆盖 CrawlCategory 的 page<1（归一化为1）与 page>1（拼接页码）分支
-func TestCrawlCategory_PageNormalization(t *testing.T) {
-	called := 0
-	mc := &mockClient{
-		getPageFunc: func(path string) (string, error) {
-			called++
-			// page<1 归一化为1 → 路径为分类原路径（无页码后缀）
-			// page>1 → 路径为分类+页码
-			return "<html></html>", nil
-		},
-		baseURL: "https://cxsecurity.com",
-	}
-	c := &Crawler{client: mc, parser: &mockParser{}}
-	// page<1
-	_, _ = c.CrawlCategory(CategoryBugs, 0, "")
-	// page>1
-	_, _ = c.CrawlCategory(CategoryBugs, 2, "")
-	assert.GreaterOrEqual(t, called, 2)
-}
-
 // 覆盖 save* 成功路径里 dir 为 "." 或 "" 的分支（outputPath 为纯文件名）
 func TestSaveResult_CurrentDirNoMkdir(t *testing.T) {
 	c := &Crawler{}

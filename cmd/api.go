@@ -684,7 +684,7 @@ var apiCmd = &cobra.Command{
 		}
 
 		// 创建爬虫实例
-		c := crawler.NewCrawler()
+		c := newCrawler()
 
 		// 创建路由器
 		r := mux.NewRouter()

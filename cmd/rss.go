@@ -21,7 +21,7 @@ var rssCmd = &cobra.Command{
 	Short: "爬取 RSS 订阅源",
 	Long:  `爬取 cxsecurity.com 的 RSS 订阅源，支持: all(全部) / exploit(仅Exploits) / dorks(仅Dorks) / vulnerabilities(漏洞)`,
 	Run: func(cmd *cobra.Command, args []string) {
-		c := crawler.NewCrawler()
+		c := newCrawler()
 		var cat crawler.RssCategory
 		switch rssType {
 		case "all":

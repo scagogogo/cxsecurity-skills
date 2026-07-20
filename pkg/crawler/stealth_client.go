@@ -36,6 +36,12 @@ func WithStealthJitter(min, max time.Duration) StealthClientOption {
 	return func(s *StealthClient) { s.jitterMin, s.jitterMax = min, max }
 }
 
+// WithStealthBaseURL 设置 StealthClient 的基础 URL，供测试或自定义站点使用。
+// 默认为 "https://cxsecurity.com"。
+func WithStealthBaseURL(baseURL string) StealthClientOption {
+	return func(s *StealthClient) { s.baseURL = baseURL }
+}
+
 // WithStealthHeader 覆盖单个头
 func WithStealthHeader(key, value string) StealthClientOption {
 	return func(s *StealthClient) {

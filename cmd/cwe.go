@@ -8,7 +8,6 @@ import (
 	"github.com/jedib0t/go-pretty/v6/text"
 	"github.com/spf13/cobra"
 
-	"github.com/scagogogo/cxsecurity-skills/pkg/crawler"
 )
 
 var (
@@ -25,7 +24,7 @@ var cweCmd = &cobra.Command{
 			fmt.Println("错误: 必须指定 --id，例如 --id CWE-79")
 			os.Exit(1)
 		}
-		c := crawler.NewCrawler()
+		c := newCrawler()
 		list, err := c.CrawlCweList(cweID, cweOutput)
 		if err != nil {
 			fmt.Printf("爬取失败: %v\n", err)

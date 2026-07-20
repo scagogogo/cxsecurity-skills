@@ -9,7 +9,6 @@ import (
 	"github.com/spf13/cobra"
 	"golang.org/x/term"
 
-	"github.com/scagogogo/cxsecurity-skills/pkg/crawler"
 	"github.com/scagogogo/cxsecurity-skills/pkg/model"
 )
 
@@ -25,7 +24,7 @@ var cveCmd = &cobra.Command{
 	Long:  `爬取CXSecurity网站的CVE详情页面，并将结果保存为JSON格式`,
 	Run: func(cmd *cobra.Command, args []string) {
 		// 创建爬虫实例
-		c := crawler.NewCrawler()
+		c := newCrawler()
 
 		// 执行爬取
 		if cveID != "" {

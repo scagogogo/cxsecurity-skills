@@ -8,7 +8,6 @@ import (
 	"github.com/jedib0t/go-pretty/v6/text"
 	"github.com/spf13/cobra"
 
-	"github.com/scagogogo/cxsecurity-skills/pkg/crawler"
 )
 
 var (
@@ -21,7 +20,7 @@ var cvemapCmd = &cobra.Command{
 	Short: "爬取 CVEMAP 全站 CVE 列表",
 	Long:  `爬取 cxsecurity.com/cvemap/N/ 的全站 CVE 列表，每页25条，共约3000项，可作为遍历全站CVE的入口`,
 	Run: func(cmd *cobra.Command, args []string) {
-		c := crawler.NewCrawler()
+		c := newCrawler()
 		list, err := c.CrawlCveMap(cvemapPage, cvemapOutput)
 		if err != nil {
 			fmt.Printf("爬取失败: %v\n", err)

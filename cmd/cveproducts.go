@@ -7,7 +7,6 @@ import (
 	"github.com/jedib0t/go-pretty/v6/text"
 	"github.com/spf13/cobra"
 
-	"github.com/scagogogo/cxsecurity-skills/pkg/crawler"
 )
 
 var productLetter string
@@ -17,7 +16,7 @@ var cveproductsCmd = &cobra.Command{
 	Short: "爬取 CVE 受影响产品字典",
 	Long:  `爬取 cxsecurity.com/cveproducts/{字母}/ 的产品字典，按字母 A-Z 分页。`,
 	Run: func(cmd *cobra.Command, args []string) {
-		c := crawler.NewCrawler()
+		c := newCrawler()
 		page, err := c.CrawlCveProducts(productLetter, categoryOutput)
 		if err != nil {
 			fmt.Printf("爬取失败: %v\n", err)

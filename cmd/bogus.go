@@ -17,7 +17,7 @@ var bogusCmd = &cobra.Command{
 	Short: "爬取 Fake Notes 假漏洞列表",
 	Long:  `爬取 cxsecurity.com/bogus/ 的假漏洞（Fake Notes）列表，按页码翻页。`,
 	Run: func(cmd *cobra.Command, args []string) {
-		c := crawler.NewCrawler()
+		c := newCrawler()
 		list, err := c.CrawlCategory(crawler.CategoryBogus, bogusPage, categoryOutput)
 		if err != nil {
 			fmt.Printf("爬取失败: %v\n", err)

@@ -7,7 +7,6 @@ import (
 	"github.com/jedib0t/go-pretty/v6/text"
 	"github.com/spf13/cobra"
 
-	"github.com/scagogogo/cxsecurity-skills/pkg/crawler"
 )
 
 var vendorLetter string
@@ -17,7 +16,7 @@ var cvevendorsCmd = &cobra.Command{
 	Short: "爬取 CVE 厂商字典",
 	Long:  `爬取 cxsecurity.com/cvevendors/{字母}/ 的厂商字典，按字母 A-Z 分页。`,
 	Run: func(cmd *cobra.Command, args []string) {
-		c := crawler.NewCrawler()
+		c := newCrawler()
 		page, err := c.CrawlCveVendors(vendorLetter, categoryOutput)
 		if err != nil {
 			fmt.Printf("爬取失败: %v\n", err)

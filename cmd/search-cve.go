@@ -9,7 +9,6 @@ import (
 	"github.com/jedib0t/go-pretty/v6/text"
 	"github.com/spf13/cobra"
 
-	"github.com/scagogogo/cxsecurity-skills/pkg/crawler"
 )
 
 var (
@@ -34,7 +33,7 @@ var searchCveCmd = &cobra.Command{
 - search     走 /search/wlb/...，按漏洞标题搜索，返回 issue/WLB 链接
 - search-cve 走 /search/cve/...，按 CVE 内容搜索，返回 cveshow/CVE 链接`,
 	Run: func(cmd *cobra.Command, args []string) {
-		c := crawler.NewCrawler()
+		c := newCrawler()
 
 		// 校验每页数量
 		if searchCvePerPage != 10 && searchCvePerPage != 30 {

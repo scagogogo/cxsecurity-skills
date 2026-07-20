@@ -203,6 +203,14 @@ func WithJitter(min, max time.Duration) ClientOption {
 	}
 }
 
+// WithBaseURL 设置客户端的基础 URL，供测试或自定义站点使用。
+// 默认为 "https://cxsecurity.com"。
+func WithBaseURL(baseURL string) ClientOption {
+	return func(c *Client) {
+		c.baseURL = baseURL
+	}
+}
+
 // NewClient 创建一个新的Client实例
 // 默认配置:
 //   - 超时时间: 30秒

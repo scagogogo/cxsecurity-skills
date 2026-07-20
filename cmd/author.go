@@ -10,7 +10,6 @@ import (
 	"github.com/spf13/cobra"
 	"golang.org/x/term"
 
-	"github.com/scagogogo/cxsecurity-skills/pkg/crawler"
 	"github.com/scagogogo/cxsecurity-skills/pkg/model"
 )
 
@@ -33,7 +32,7 @@ var authorCmd = &cobra.Command{
 		}
 
 		// 创建爬虫实例
-		c := crawler.NewCrawler()
+		c := newCrawler()
 
 		// 显示加载提示
 		if !authorSilent {

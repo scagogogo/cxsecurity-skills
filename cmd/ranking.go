@@ -8,7 +8,6 @@ import (
 	"github.com/jedib0t/go-pretty/v6/text"
 	"github.com/spf13/cobra"
 
-	"github.com/scagogogo/cxsecurity-skills/pkg/crawler"
 )
 
 var (
@@ -21,7 +20,7 @@ var rankingCmd = &cobra.Command{
 	Short: "爬取研究员 TOP1000 排行榜",
 	Long:  `爬取 cxsecurity.com/best/N/ 的研究员排行榜，按已报告漏洞数量降序排列`,
 	Run: func(cmd *cobra.Command, args []string) {
-		c := crawler.NewCrawler()
+		c := newCrawler()
 		ranking, err := c.CrawlRanking(rankingPage, rankingOutput)
 		if err != nil {
 			fmt.Printf("爬取失败: %v\n", err)

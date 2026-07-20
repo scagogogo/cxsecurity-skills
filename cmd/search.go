@@ -31,7 +31,7 @@ var searchCmd = &cobra.Command{
 	Long:  `使用关键词在CXSecurity网站上搜索漏洞，并将结果保存为JSON格式`,
 	Run: func(cmd *cobra.Command, args []string) {
 		// 创建爬虫实例
-		c := crawler.NewCrawler()
+		c := newCrawler()
 
 		// 检查每页数量和排序顺序的有效性
 		if searchPerPage != 10 && searchPerPage != 30 {

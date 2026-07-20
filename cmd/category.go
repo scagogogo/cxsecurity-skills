@@ -22,7 +22,7 @@ var categoryCmd = &cobra.Command{
 	Short: "按分类爬取漏洞列表",
 	Long:  `爬取 cxsecurity.com 的分类漏洞列表，支持: wlb(全部) / bugs(仅Bugs) / tricks(仅Tricks) / dorks(仅Dorks) / cvelist(仅CVE) / cwelist(仅CWE) / exploit(仅Exploits) / bogus(假漏洞Fake Notes)`,
 	Run: func(cmd *cobra.Command, args []string) {
-		c := crawler.NewCrawler()
+		c := newCrawler()
 		var cat crawler.Category
 		switch categoryType {
 		case "wlb":

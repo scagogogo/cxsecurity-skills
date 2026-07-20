@@ -43,7 +43,7 @@ func (b backoffPolicy) nextDelay(attempt int) time.Duration {
 		d = b.maxDelay
 	}
 	// 抖动 ±20%（0.8 ~ 1.2 倍）
-	jitter := time.Duration(float64(d) * (0.8 + 0.4*randFloat(b.r)))
+	jitter := applyJitter(d, b.r)
 	return jitter
 }
 
@@ -53,6 +53,11 @@ func randFloat(r *rand.Rand) float64 {
 		return 0.5
 	}
 	return r.Float64()
+}
+
+// applyJitter 对 base 施加 ±20% 抖动，r 为 nil 时取中值 1.0x
+func applyJitter(base time.Duration, r *rand.Rand) time.Duration {
+	return time.Duration(float64(base) * (0.8 + 0.4*randFloat(r)))
 }
 
 // shouldRetry 判定某次响应是否应重试

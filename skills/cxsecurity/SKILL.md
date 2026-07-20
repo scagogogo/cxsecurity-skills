@@ -78,8 +78,9 @@ HTTP 客户端默认启用隐蔽性，降低被 cxsecurity.com IDS 反爬虫识�
 | TLS/JA3 指纹 | 部分 | 每个 profile 绑定 utls ClientHelloID（Chrome/Firefox/Safari），与 UA 自洽；utls 与 HTTP/2 存在兼容限制（cxsecurity 强制 h2，utls UConn 不被标准库 http2 识别），当前 Transport 暂用标准库 crypto/tls 保证 h2 可用，utls 指纹映射保留待启用 |
 | Header 顺序 | 启用 | headerOrderTripper 按 Chrome 真实顺序序列化请求头，规避 map 无序指纹 |
 | Cookie 预热 | 启用 | 首请求前真实访问首页拿 Set-Cookie，取代硬编码 PHPSESSID 种子 |
-| 指数退避重试 | 启用 | 5xx/网络错误指数退避+抖动重试；IDS 拦截页不重试（退避无效） |
-| IDS 拦截识别 | 启用 | 识别 302→/ids/block/ 与 Security check 拦截页，命中即报错让上层降速 |
+| 指数退避重试 | 启用 | 5xx/网络错误指数退避+抖动重试；IDS 拦截页不进入退避 |
+| IDS 自适应冷却 | 启用 | IDS 命中后按 30s/60s/120s 升级冷却重试（非直接报错），连续命中达阈值（3 次）触发熔断（5 分钟冷却内拒绝请求），成功后计数重置 |
+| IDS 拦截识别 | 启用 | 识别 302→/ids/block/ 与 Security check 拦截页，命中即进入冷却重试路径 |
 
 `NewCrawler()` 默认使用 `StealthClient`（全部隐蔽层启用）；如需退回轻量实现可用 `WithClientOptions(WithJitter(0,0))` 指定旧 `Client`。
 

@@ -119,8 +119,9 @@ c := crawler.NewCrawler(crawler.WithClientOptions(crawler.WithHeader("User-Agent
 - **TLS/JA3 指纹（受限）**：每个 profile 绑定 utls ClientHelloID（Chrome_120 / Firefox_120 / IOS_14）。因 cxsecurity.com 强制 HTTP/2 而 utls 的 `*UConn` 不被标准库 http2 升级识别，当前 Transport 暂用标准库 `crypto/tls`（保留 h2 兼容），utls 指纹映射已就绪但未在请求路径启用，待引入 http2 transport 后激活
 - **Header 顺序**：headerOrderTripper 按真实浏览器顺序重建请求头 map（注：标准库序列化按 canonical key 排序，map 内顺序对中间件/httptrace 可见）
 - **Cookie 预热**：首请求前访问首页拿真实 Set-Cookie
-- **指数退避**：5xx 与网络错误退避重试，IDS 拦截页不重试
-- **IDS 识别**：命中 `/ids/block/` 或 Security check 拦截页即报错
+- **指数退避**：5xx 与网络错误退避重试，IDS 拦截页不进入退避
+- **IDS 自适应冷却**：命中后按 30s/60s/120s 升级冷却重试，连续 3 次命中触发熔断（5 分钟冷却内拒绝请求），成功后重置计数
+- **IDS 识别**：命中 `/ids/block/` 或 Security check 拦截页即进入冷却重试路径
 
 选项：`WithStealthJitter(min, max)` 调抖动，`WithStealthHeader(key, value)` 覆盖单头。
 退回轻量实现：`crawler.NewCrawler(crawler.WithClientOptions(crawler.WithJitter(0,0)))` 使用旧 `Client`。

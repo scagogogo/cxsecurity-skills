@@ -183,8 +183,8 @@ func (p *Parser) ParseVulnerabilityDetailPage(htmlContent string) (*model.Vulner
 			return
 		}
 
-		// 寻找可能的标签值
-		labelText := strings.TrimSpace(s.Find("label, span.label").Text())
+		// 寻找可能的标签值（仅 span.label，排除评论区表单 <label> 元素如 Nick/Email/Text）
+		labelText := strings.TrimSpace(s.Find("span.label").Text())
 		if labelText != "" && labelText != "N/A" && !strings.Contains(labelText, ":") {
 			vulnerability.Tags = append(vulnerability.Tags, labelText)
 		}

@@ -14,9 +14,9 @@ func TestParseCveDetailPage(t *testing.T) {
 	parser := NewParser()
 
 	// 加载测试HTML文件
-	htmlContent, err := os.ReadFile("../../docs/cve-show-detail-response.html")
+	htmlContent, err := os.ReadFile("../../docs/response-examples/cve-show-detail-response.html")
 	if err != nil {
-		t.Skip("跳过测试，测试文件不存在：../../docs/cve-show-detail-response.html")
+		t.Skip("跳过测试，测试文件不存在：../../docs/response-examples/cve-show-detail-response.html")
 		return
 	}
 

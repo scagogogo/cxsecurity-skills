@@ -23,9 +23,14 @@ func TestWithStealthHeader(t *testing.T) {
 	}
 }
 
-func TestStealthClient_GetPage_EmptyBaseURL_DelegatedToExtra(t *testing.T) {
-	// 见 coverage_extra_test.go 的 TestStealthClient_GetPage_EmptyBaseURL
-	t.Skip("由 coverage_extra_test.go 覆盖")
+func TestStealthClient_GetPage_EmptyBaseURL(t *testing.T) {
+	s := NewStealthClient()
+	s.baseURL = ""
+	s.warmed = true // 跳过预热，直接命中空 baseURL 校验
+	_, err := s.GetPage("/x")
+	if err == nil {
+		t.Error("空 baseURL 应返回错误")
+	}
 }
 
 // 用 httptest hijack 断连制造网络错误；设 s.warmed=true 跳过预热；jitter=0 加速；backoff 用 1ms 级退避
